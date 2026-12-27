@@ -178,17 +178,49 @@ export function readsAsDocument(url, page, profile, shared) {
   );
 }
 
+/**
+ * As discovery._linked_from: the site's links on its profile.linked_from document (spotify.com's
+ * privacy policy links the cookie policy), on the site's or that document's domain only, since a
+ * privacy policy also lists its partners' policies. A link to a section of the page is that page.
+ */
+async function linkedFrom(site, profile, shared, loadPage) {
+  const doc = await findDocument(site, profile.linked_from, shared, loadPage);
+  if (!doc) return [];
+  const here = withoutFragment(doc.url);
+  const [onSite, onDoc] = [sameSiteAs(site, shared), sameSiteAs(doc.url, shared)];
+  const links = doc.links.filter(({ url }) => withoutFragment(url) !== here && (onSite(url) || onDoc(url)));
+  return rankCandidates(links, profile, onDoc).map((link) => ({ ...link, from: doc.url }));
+}
+
 /** The site's document page ({url, text, links}) for docType, or null. */
 export async function findDocument(site, docType, shared, loadPage) {
   const profile = shared.discovery[docType];
-  for (const link of (await candidateLinks(site, profile, loadPage, shared)).slice(0, MAX_PAGES)) {
+  const candidates = await candidateLinks(site, profile, loadPage, shared);
+  // As discovery.py: the related document's links come before guessed paths, and are read only when needed.
+  const guessedAt = candidates.findIndex((c) => c.guessed);
+  const links = guessedAt < 0 ? candidates : candidates.slice(0, guessedAt);
+  const guessed = guessedAt < 0 ? [] : candidates.slice(guessedAt);
+  let tried = 0;
+  const attempt = async (link) => {
+    tried++;
     const page = await loadPage(link.url);
-    if (!page || redirectedToError(link.url, page)) continue;
-    if (link.guessed && profile.needs_name && !readsAsDocument(link.url, page, profile, shared)) continue;
+    if (!page || redirectedToError(link.url, page)) return null;
+    if (link.guessed && profile.needs_name && !readsAsDocument(link.url, page, profile, shared)) return null;
     // The hub step comes before the length check: a short hub still links the document.
-    const doc = link.given ? page : await pastHub(link, page, docType, shared, loadPage, site);
+    const doc = link.given ? page : await pastHub(link, page, docType, shared, loadPage, link.from || site);
     if (doc !== page) return doc; // a hub's target, already checked by usable()
-    if (usable(link.url, page, shared)) return page;
+    return usable(link.url, page, shared);
+  };
+  for (const link of links) {
+    if (tried >= MAX_PAGES) return null;
+    const doc = await attempt(link);
+    if (doc) return doc;
+  }
+  const linked = profile.linked_from && !links.some((l) => l.given) ? await linkedFrom(site, profile, shared, loadPage) : [];
+  for (const link of [...linked, ...guessed]) {
+    if (tried >= MAX_PAGES) return null;
+    const doc = await attempt(link);
+    if (doc) return doc;
   }
   return null;
 }

@@ -770,7 +770,8 @@
    "locale_segment": "[a-z]{2}(?:[-_][a-z]{2})?",
    "archive_segment": "(?:[a-z0-9_-]*[-_])?(?:archives?|archived)|(?:past|previous|prior|old)-versions?|\\d{4}-\\d{2}-\\d{2}|(?:19|20)\\d{6}",
    "doc_type": "privacy",
-   "needs_name": false
+   "needs_name": false,
+   "linked_from": null
   },
   "terms": {
    "patterns": [
@@ -861,7 +862,8 @@
    "locale_segment": "[a-z]{2}(?:[-_][a-z]{2})?",
    "archive_segment": "(?:[a-z0-9_-]*[-_])?(?:archives?|archived)|(?:past|previous|prior|old)-versions?|\\d{4}-\\d{2}-\\d{2}|(?:19|20)\\d{6}",
    "doc_type": "terms",
-   "needs_name": false
+   "needs_name": false,
+   "linked_from": null
   },
   "cookies": {
    "patterns": [
@@ -917,7 +919,8 @@
    "locale_segment": "[a-z]{2}(?:[-_][a-z]{2})?",
    "archive_segment": "(?:[a-z0-9_-]*[-_])?(?:archives?|archived)|(?:past|previous|prior|old)-versions?|\\d{4}-\\d{2}-\\d{2}|(?:19|20)\\d{6}",
    "doc_type": "cookies",
-   "needs_name": true
+   "needs_name": true,
+   "linked_from": "privacy"
   }
  },
  "both_types": [

@@ -108,6 +108,7 @@ def build_shared() -> dict[str, Any]:
                 "archive_segment": discovery._ARCHIVE_SEGMENT.pattern,
                 "doc_type": dt,
                 "needs_name": profile.needs_name,
+                "linked_from": profile.linked_from,
             }
             for dt, profile in discovery.PROFILES.items()
             if dt in TYPES

@@ -520,3 +520,21 @@ test("a missing document is marked, so the popup can say there is no separate co
   const result = await analyzeDirect("https://e.com", "cookies", settings, { shared, loadPage: site({}) });
   assert.equal(result.missing, true);
 });
+
+test("the privacy policy's link to the site's cookie policy is followed, as in discovery.py", async () => {
+  // spotify.com: no cookie link on the homepage; the privacy policy links the cookie policy.
+  const pagesWith = (link) => site({
+    "https://e.com": page("https://e.com/", "Home", [["https://e.com/legal/privacy-policy", "Privacy Policy"]]),
+    "https://e.com/legal/privacy-policy": page("https://e.com/legal/privacy-policy", POLICY, [
+      ["https://e.com/legal/privacy-policy#cookie-policy", "Cookie Policy"],
+      link,
+    ]),
+    "https://e.com/legal/privacy-policy#cookie-policy": page("https://e.com/legal/privacy-policy", POLICY),
+    "https://e.com/legal/cookies-policy": page("https://e.com/legal/cookies-policy", COOKIES),
+    "https://ads.example/cookie-policy": page("https://ads.example/cookie-policy", COOKIES),
+  });
+  const found = await findDocument("https://e.com", "cookies", shared, pagesWith(["https://e.com/legal/cookies-policy", "Cookie Policy"]));
+  assert.equal(found?.url, "https://e.com/legal/cookies-policy");
+  // lemonde.fr's privacy policy lists its ad partners' cookie policies, and a section of the page is the page.
+  assert.equal(await findDocument("https://e.com", "cookies", shared, pagesWith(["https://ads.example/cookie-policy", "Cookie Policy"])), null);
+});

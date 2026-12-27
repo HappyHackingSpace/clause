@@ -282,6 +282,10 @@ class DocumentProfile:
     # "/recipes/chocolate-chip-cookies" is no policy; a weak privacy or terms link is
     # usually a hub that the hub step follows instead.
     needs_name: bool = False
+    # Another document that usually links this one, read when the site's own pages do not:
+    # spotify.com's homepage builds its links with JavaScript, its privacy policy links the
+    # cookie policy.
+    linked_from: str | None = None
 
 
 PROFILES: dict[str, DocumentProfile] = {
@@ -306,6 +310,7 @@ PROFILES: dict[str, DocumentProfile] = {
         tuple(_COOKIE_KEYWORDS),
         tuple(_COOKIE_COMMON_PATHS),
         needs_name=True,
+        linked_from="privacy",
     ),
 }
 DOC_TYPES: tuple[str, ...] = tuple(PROFILES)
@@ -1019,6 +1024,10 @@ def resolve_document_url(input_url: str, doc_type: str = "privacy") -> tuple[str
         if best_url:
             return _past_hub(best_url, candidates_set[best_url], profile, site), input_url
 
+    # Before guessing: a link from the related document is better evidence than a live path.
+    if profile.linked_from and (linked := _linked_from(input_url, profile)):
+        return linked, input_url
+
     # === PHASE 2: Sitemap-based discovery ===
     sitemaps = _get_sitemaps_from_robots(base)
     sectional: list[list[str]] = []
@@ -1049,6 +1058,28 @@ def resolve_document_url(input_url: str, doc_type: str = "privacy") -> tuple[str
         if cand := _sitemap_pick(urls, profile, base):
             return cand, input_url
     return input_url, None
+
+
+def _linked_from(input_url: str, profile: DocumentProfile) -> str | None:
+    """The document as linked from the site's ``profile.linked_from`` document, if found."""
+    other = PROFILES[profile.linked_from]
+    doc_url, found = resolve_document_url(input_url, other.doc_type)
+    if found is None and not _is_document_url(doc_url, other):
+        return None
+    if not (resp := _http_get(doc_url)):
+        return None
+    here = urldefrag(resp.url)[0].rstrip("/")
+    # A privacy policy lists its partners' own policies (lemonde.fr links integralads.com's
+    # cookie policy): only the site's, or its policy's, domain counts.
+    domains = {registrable_domain(urlsplit(u).hostname or "") for u in (input_url, resp.url)}
+    # A link to a section of the page ("#cookies") is that document, not this one.
+    links = {
+        u: t
+        for u, t in _collect_link_candidates(resp.text, resp.url, limit=100, profile=profile)
+        if urldefrag(u)[0].rstrip("/") != here and registrable_domain(urlsplit(u).hostname or "") in domains
+    }
+    best = _pick_best_verified_candidate(list(links.items()), max_verify=5, profile=profile, site=resp.url)
+    return _past_hub(best, links[best], profile, resp.url) if best else None
 
 
 def _in_sitemap_folder(url: str, sitemap: str) -> bool:
