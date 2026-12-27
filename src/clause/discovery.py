@@ -1015,8 +1015,11 @@ def resolve_document_url(input_url: str, doc_type: str = "privacy") -> tuple[str
             continue
         site = resp.url
 
+        here = _page_identity(resp.url)
         for url, text in _collect_link_candidates(resp.text, resp.url, limit=100, profile=profile):
-            candidates_set.setdefault(url, text)
+            # A privacy policy's "#cookie-policy" is a section of it, not a separate document.
+            if not (profile.needs_name and _page_identity(url) == here):
+                candidates_set.setdefault(url, text)
 
     if candidates_set:
         candidates_list = [(url, text) for url, text in candidates_set.items()]

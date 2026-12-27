@@ -556,3 +556,8 @@ test("a linked cookie policy must load as another page, on the site's own domain
   }));
   assert.equal(partner, null);
 });
+
+test("a section of the homepage is no cookie policy, as in discovery.py", async () => {
+  const home = page("https://e.com/", COOKIES, [["https://e.com/#cookie-policy", "Cookie Policy"]]);
+  assert.equal(await findDocument("https://e.com", "cookies", shared, site({ "https://e.com": home, "https://e.com/#cookie-policy": home })), null);
+});
