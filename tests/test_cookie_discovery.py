@@ -308,3 +308,19 @@ def test_a_partners_privacy_policy_lends_no_domain(monkeypatch):
         ]
         == "not_found"
     )
+
+
+def test_a_section_of_the_given_page_is_no_cookie_policy(monkeypatch):
+    """The privacy policy given as the start page links its own cookie section."""
+    _site(
+        monkeypatch,
+        {
+            "https://x.com": "<p>Home</p>",
+            "https://x.com/privacy-policy": '<a href="#cookie-policy">Cookie Policy</a>'
+            + POLICY * 20,
+        },
+    )
+    found = find.find_documents("https://x.com/privacy-policy", ("cookies",))[
+        "documents"
+    ]["cookies"]
+    assert found["status"] == "not_found"

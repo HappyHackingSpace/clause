@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Discovery, in the CLI and the extension, finds a cookie policy through the privacy policy's links when the
   homepage has none: Spotify's and Airbnb's are now found. Partners' policies the privacy policy links (Le Monde
   lists its ad partners') are skipped.
+- A cookie link to a section of the page it is on (a privacy policy's "#cookie-policy") is no longer reported
+  as a separate cookie policy.
 - The browser extension grades the cookie policy too, as a third card, and questions can ask it. A site with no
   separate cookie policy gets a short note instead; **Grade the cookie policy too** in the options turns it off.
 - `--doc-type cookies` grades a site's cookie policy: seven categories (consent before tracking, withdrawing

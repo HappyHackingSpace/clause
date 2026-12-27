@@ -82,6 +82,10 @@ export function normalizeLlmBase(value) {
   return url.href.replace(/\/+$/, "");
 }
 
+const withoutFragment = (url) => url.split("#")[0].replace(/\/+$/, "");
+// As discovery._page_identity: the page a URL shows, for comparing two of them.
+const pageIdentity = (url) => withoutFragment(withoutTracking(url));
+
 const sameSiteAs = (site, shared) => {
   const domain = registrableDomain(new URL(site).hostname, shared);
   return (url) => registrableDomain(new URL(url).hostname, shared) === domain;
@@ -94,7 +98,9 @@ async function candidateLinks(site, profile, loadPage, shared) {
   const origin = new URL(site).origin;
   const home = await loadPage(origin);
   const homeTies = { docType, discovery: pairedProfiles(shared) };
-  const ranked = home ? rankCandidates(home.links, profile, sameSiteAs(site, shared), { homeTies }) : [];
+  // As discovery.py: a cookie link to a section of the page ("#cookie-policy") is that page.
+  const own = (links) => (profile.needs_name ? links.filter(({ url }) => pageIdentity(url) !== pageIdentity(home.url || origin)) : links);
+  const ranked = home ? rankCandidates(own(home.links), profile, sameSiteAs(site, shared), { homeTies }) : [];
   const seen = new Set();
   return [...ranked, ...profile.common_paths.map((p) => ({ url: origin + p, text: "", guessed: true }))].filter(
     ({ url }) => !seen.has(url) && seen.add(url),
@@ -110,7 +116,6 @@ export async function candidateUrls(site, profile, loadPage, shared) {
 const HUB_MAX_CHARS = 5000;
 const MAX_HUB_TARGETS = 5;
 const better = (a, b) => (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0;
-const withoutFragment = (url) => url.split("#")[0].replace(/\/+$/, "");
 
 /**
  * As discovery._past_hub: a page reached only through the bare word ("Legal", "Privacy & terms")
@@ -178,9 +183,6 @@ export function readsAsDocument(url, page, profile, shared) {
     new RegExp(shared.policy_words, "i").test(text)
   );
 }
-
-// As discovery._page_identity: the page a URL shows, for comparing two of them.
-const pageIdentity = (url) => withoutFragment(withoutTracking(url));
 
 /**
  * As discovery._linked_from: the site's links on its profile.linked_from document (spotify.com's
