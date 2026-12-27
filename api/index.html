@@ -596,6 +596,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#cookie-policy-categories-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cookie Policy Categories &amp; Weights
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#letter-grade" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1200,6 +1211,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#cookie-policy-categories-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cookie Policy Categories &amp; Weights
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#letter-grade" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1577,6 +1599,7 @@ Both analyze a site's <strong>privacy policy</strong>, its <strong>terms of serv
 <li><a href="#output-schemas">Output Schemas</a></li>
 <li><a href="#privacy-categories-weights">Privacy Categories &amp; Weights</a></li>
 <li><a href="#terms-of-service-categories-weights">Terms of Service Categories &amp; Weights</a></li>
+<li><a href="#cookie-policy-categories-weights">Cookie Policy Categories &amp; Weights</a></li>
 <li><a href="#letter-grade">Letter Grade</a></li>
 <li><a href="#evidence-verification">Evidence Verification</a></li>
 <li><a href="#caching">Caching</a></li>
@@ -1642,7 +1665,8 @@ into advertising or to advertisers and data buyers in the alert color), followed
 <code>fetch_policy_text(url, prefer="auto")</code>, <code>split_text_into_chunks(text)</code>,
 <code>analyze_chunk_json(chunk, model, doc_type)</code> (returns <code>None</code> for an unusable reply and raises
 <code>ReplyTruncatedError</code> when the reply hit <code>CLAUSE_MAX_REPLY_TOKENS</code>), <code>aggregate_chunk_results(results, weights)</code>,
-<code>content_hash(text)</code>, <code>SCORING_WEIGHTS</code>, <code>TERMS_SCORING_WEIGHTS</code>, <code>DOC_TYPES</code>.</p>
+<code>content_hash(text)</code>, <code>SCORING_WEIGHTS</code>, <code>TERMS_SCORING_WEIGHTS</code>, <code>COOKIE_SCORING_WEIGHTS</code>, <code>DOC_TYPES</code>,
+<code>BOTH_TYPES</code>.</p>
 <h2 id="command">Command<a class="headerlink" href="#command" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>clause<span class="w"> </span><span class="o">[</span>OPTIONS<span class="o">]</span><span class="w"> </span><span class="o">[</span>URL<span class="o">]</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1"># or</span>
@@ -1651,8 +1675,9 @@ into advertising or to advertisers and data buyers in the alert color), followed
 <p><code>URL</code> is a site homepage or a direct policy / terms URL. It is prompted for (on stderr) when omitted.</p>
 <h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>--doc-type {privacy|terms|both}</code> (default: <code>privacy</code>)
-  Which document to analyze. <code>both</code> analyzes each and prints a combined report.</li>
+<li><code>--doc-type {privacy|terms|cookies|both}</code> (default: <code>privacy</code>)
+  Which document to analyze. <code>both</code> analyzes the privacy policy and terms and prints a combined report;
+  <code>cookies</code> grades the cookie policy (see <a href="#cookie-policy-categories-weights">Cookie Policy Categories</a>).</li>
 <li><code>--model TEXT</code>
   LLM model (defaults to <code>OPENAI_MODEL</code> or <code>gpt-4o</code>). Names starting with <code>gemini</code> use Google Gemini.</li>
 <li><code>--chunk-size INT</code> (default: <code>10000</code>), <code>--chunk-overlap INT</code> (default: <code>350</code>)
@@ -1884,6 +1909,58 @@ returned as <code>null</code> and excluded from averages.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="cookie-policy-categories-weights">Cookie Policy Categories &amp; Weights<a class="headerlink" href="#cookie-policy-categories-weights" title="Permanent link">&para;</a></h2>
+<p><code>--doc-type cookies</code> grades a site's cookie policy, built on consent before non-essential storage on the
+device (EU ePrivacy Directive Art. 5(3)) and consent as easy to withdraw as to give (GDPR Art. 7(3)).
+"Cookies" includes pixels, local storage, SDKs and fingerprinting. As for terms, categories the excerpt
+does not address are <code>null</code> and excluded from averages. Disclosure checklists and <code>--flows</code> are for
+privacy policies only.</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Weight</th>
+<th>What is assessed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>technologies_listed</code></td>
+<td>14</td>
+<td>Cookies and similar technologies, by name or category, and who sets them</td>
+</tr>
+<tr>
+<td><code>purposes</code></td>
+<td>14</td>
+<td>A specific purpose per cookie or category</td>
+</tr>
+<tr>
+<td><code>lifetimes</code></td>
+<td>12</td>
+<td>Session or a stated period; proportionate to the purpose</td>
+</tr>
+<tr>
+<td><code>third_parties_and_tracking</code></td>
+<td>16</td>
+<td>Third parties named; cross-site tracking, profiling, ads</td>
+</tr>
+<tr>
+<td><code>consent_before_tracking</code></td>
+<td>18</td>
+<td>Opt-in before non-essential cookies; no consent from browsing; reject as easy as accept</td>
+</tr>
+<tr>
+<td><code>withdrawal_and_controls</code></td>
+<td>16</td>
+<td>Changing or withdrawing consent any time; not only browser settings; GPC</td>
+</tr>
+<tr>
+<td><code>clarity_and_updates</code></td>
+<td>10</td>
+<td>Plain language, structure, last-updated date, contact</td>
+</tr>
+</tbody>
+</table>
 <h2 id="letter-grade">Letter Grade<a class="headerlink" href="#letter-grade" title="Permanent link">&para;</a></h2>
 <p>Each addressed category becomes one point: <strong>good</strong> (score ≥ 7), <strong>neutral</strong> (≥ 4), <strong>bad</strong> (≥ 2), or
 <strong>blocker</strong> (&lt; 2). The grade follows
@@ -1957,7 +2034,8 @@ missing clause means it was not seen, not that the document rules it out. Clause
 or grade.</p>
 <p>A verified quote that denies the practice it is offered for ("We do not sell your personal information" as
 evidence for <code>sells_personal_data</code>) is dropped: for the clauses that assert a practice (selling, ad sharing,
-AI training, buying data, biometrics, precise location, ID checks), a quote whose verbs for that practice are
+AI training, buying data, biometrics, precise location, ID checks, ad cookies, fingerprinting, consent by
+browsing), a quote whose verbs for that practice are
 all negated within their part of the sentence is not evidence. Clauses worded as negations (<code>no_refunds</code>,
 <code>changes_without_notice</code>, <code>bans_ad_blockers</code>) are not filtered. <code>clause.clauses.denies(key, quote)</code> gives
 the decision.</p>
@@ -2066,6 +2144,62 @@ the decision.</p>
 <td></td>
 <td><code>bans_ad_blockers</code></td>
 <td>bad</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Cookie policy</th>
+<th>Polarity</th>
+<th>Law</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>consent_by_browsing</code></td>
+<td>bad</td>
+<td>GDPR Art. 4(11), recital 32</td>
+</tr>
+<tr>
+<td><code>advertising_cookies</code></td>
+<td>bad</td>
+<td>ePrivacy Directive Art. 5(3)</td>
+</tr>
+<tr>
+<td><code>uses_fingerprinting</code></td>
+<td>bad</td>
+<td>ePrivacy Directive Art. 5(3)</td>
+</tr>
+<tr>
+<td><code>browser_settings_only</code></td>
+<td>bad</td>
+<td>GDPR Art. 7(3)</td>
+</tr>
+<tr>
+<td><code>long_lived_cookies</code></td>
+<td>neutral</td>
+<td></td>
+</tr>
+<tr>
+<td><code>rejects_all</code></td>
+<td>good</td>
+<td></td>
+</tr>
+<tr>
+<td><code>change_choices_anytime</code></td>
+<td>good</td>
+<td>GDPR Art. 7(3)</td>
+</tr>
+<tr>
+<td><code>honors_gpc</code></td>
+<td>good</td>
+<td>CCPA regulations, 11 CCR § 7025</td>
+</tr>
+<tr>
+<td><code>lists_each_cookie</code></td>
+<td>good</td>
+<td></td>
 </tr>
 </tbody>
 </table>
@@ -2422,11 +2556,11 @@ a site points to. It uses no model, so it needs no API key:</p>
 <p><code>--type cookies</code> looks for the cookie policy instead, and <code>all</code> for all three. Many sites cover cookies
 inside the privacy policy, so <code>not_found</code> is a common answer. A cookie link counts only when it names
 the policy ("Cookie Policy", "Çerez Politikası") or its path is the word ("/cookies"): a consent
-dialog's "Cookie settings" link is not one. Clause finds cookie policies but does not grade them yet.</p>
+dialog's "Cookie settings" link is not one.</p>
 <p>Each document has a <code>status</code>: <code>found</code> (discovered from the site), <code>given</code> (the URL already is that
 document) or <code>not_found</code> (<code>url</code> is then <code>null</code>). Several sites give a JSON list. Library:
-<code>clause.find.find_documents(url, doc_types=("privacy", "terms"))</code>; <code>clause.FINDABLE_TYPES</code> lists the types it
-accepts, <code>clause.DOC_TYPES</code> the ones <code>analyze</code> grades.</p>
+<code>clause.find.find_documents(url, doc_types=("privacy", "terms"))</code>; <code>clause.DOC_TYPES</code> lists every type,
+<code>clause.BOTH_TYPES</code> the two that <code>both</code> means.</p>
 <h2 id="asking-a-question">Asking a question<a class="headerlink" href="#asking-a-question" title="Permanent link">&para;</a></h2>
 <p><code>clause ask</code> answers one question from a site's privacy policy or terms:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>uv<span class="w"> </span>run<span class="w"> </span>clause<span class="w"> </span>ask<span class="w"> </span>signal.org<span class="w"> </span><span class="s2">"Do they sell my data?"</span>
@@ -2509,23 +2643,23 @@ and cache follow the usual <a href="#environment-variables">environment variable
 </code></pre></div>
 <ul>
 <li><code>GET /healthz</code>: liveness check.</li>
-<li><code>GET /v1/badge.svg?url=…&amp;doc_type=privacy|terms</code>: an SVG badge with the grade from the site's last
+<li><code>GET /v1/badge.svg?url=…&amp;doc_type=privacy|terms|cookies</code>: an SVG badge with the grade from the site's last
   analysis in the cache (by the API, <code>clause</code>, or <code>clause watch</code>), or "not graded". Only analyses started from
   the site's homepage count, so analyzing a page on a shared host (a repository file, a user page) never
   changes the host's badge. It never starts an
   analysis, so it needs no <code>X-Clause-Client</code> header and an <code>&lt;img&gt;</code> tag cannot spend model tokens. Cached
   by clients for an hour.</li>
-<li><code>GET /v1/analyze?url=…&amp;doc_type=privacy|terms&amp;report=summary|detailed|full&amp;tosdr=false&amp;law=…&amp;lang=…&amp;flows=false</code>:
+<li><code>GET /v1/analyze?url=…&amp;doc_type=privacy|terms|cookies&amp;report=summary|detailed|full&amp;tosdr=false&amp;law=…&amp;lang=…&amp;flows=false</code>:
   returns the same JSON as the CLI. <code>law</code> is <code>gdpr</code>, <code>ccpa</code>, <code>lgpd</code>, <code>dpdp</code> or <code>none</code>, repeatable, default <code>gdpr</code>
   and <code>ccpa</code>. <code>lang</code> works like <code>--lang</code> and needs <code>report=detailed</code> or <code>full</code>; anything but a known
   language is refused with 422. <code>flows=true</code> works like <code>--flows</code>, with the same report requirement. A request
   spends at most one analysis from the hourly budget, whatever it asks for. Send an <code>X-Clause-Client</code> header with any value.</li>
-<li><code>POST /v1/ask</code> with a JSON body <code>{"url": …, "q": …, "doc_type": "privacy" | "terms"}</code>: the
+<li><code>POST /v1/ask</code> with a JSON body <code>{"url": …, "q": …, "doc_type": "privacy" | "terms" | "cookies"}</code>: the
   <a href="#asking-a-question"><code>clause ask</code></a> answer, with the same header, guards, and errors. The question goes in
   the body rather than the URL because access logs record URLs. It is at most 500 characters, and every
   question counts toward the rate limit for uncached analyses, since each one is a model call. A server
   with no model API key configured answers 502 with <code>{"reason": "model_not_configured"}</code>.</li>
-<li><code>GET /v1/history?url=…&amp;doc_type=privacy|terms&amp;since=YYYY[-MM[-DD]]&amp;limit=12</code>: the
+<li><code>GET /v1/history?url=…&amp;doc_type=privacy|terms|cookies&amp;since=YYYY[-MM[-DD]]&amp;limit=12</code>: the
   <a href="#document-history"><code>clause history</code></a> report, with the same header and guards. <code>limit</code> is 2 to 50. No
   model runs, but each request counts toward the rate limit for analyses, because it downloads up to <code>limit</code>
   archive captures. The archive's own limit is per address, so concurrent requests share one spacing. 503
@@ -2624,7 +2758,7 @@ Python's outputs. It never reads the page you are on and analyzes only on click.
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 08:39:33 UTC">December 27, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 08:54:24 UTC">December 27, 2026</span>
   </span>
 
     
