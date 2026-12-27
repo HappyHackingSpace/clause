@@ -251,3 +251,60 @@ def test_the_privacy_policy_links_no_cookie_policy_of_the_site(monkeypatch, link
         ]
         == "not_found"
     )
+
+
+def test_a_linked_cookie_policy_must_load_as_another_page(monkeypatch):
+    """A dead link, or one that lands back on the privacy policy, leaves the common paths to try."""
+    privacy = '<a href="/old-cookie-policy">Cookie Policy</a><a href="/gone-cookie-policy">Cookie Policy</a>'
+    pages = {
+        "https://x.com": ("https://x.com/", '<a href="/privacy">Privacy Policy</a>'),
+        "https://x.com/privacy": (
+            "https://x.com/privacy?utm_source=legal",
+            privacy + POLICY * 20,
+        ),
+        "https://x.com/old-cookie-policy": (
+            "https://x.com/privacy?utm_source=legal#cookies",
+            POLICY * 20,
+        ),
+        "https://x.com/cookies": ("https://x.com/cookies", POLICY * 20),
+    }
+
+    def get(url, **kw):
+        if (hit := pages.get(url.rstrip("/"))) is None:
+            return None
+        return SimpleNamespace(text=hit[1], url=hit[0], content=b"")
+
+    monkeypatch.setattr(discovery, "_http_get", get)
+    monkeypatch.setattr(discovery, "_response_text", lambda resp: resp.text)
+    monkeypatch.setattr(discovery, "_get_sitemaps_from_robots", lambda base: [])
+    monkeypatch.setattr(
+        discovery, "_head_ok", lambda url, **kw: url.rstrip("/") in pages
+    )
+    monkeypatch.setattr(
+        discovery, "_light_verify", lambda url: url.rstrip("/") in pages
+    )
+    assert (
+        discovery.resolve_document_url("https://x.com/", "cookies")[0]
+        == "https://x.com/cookies"
+    )
+
+
+def test_a_partners_privacy_policy_lends_no_domain(monkeypatch):
+    """The homepage links only a partner's privacy policy: its cookie policy is the partner's."""
+    _site(
+        monkeypatch,
+        {
+            "https://x.com": '<a href="https://partner.example/privacy-policy">Privacy Policy</a>',
+            "https://partner.example/privacy-policy": (
+                '<a href="https://partner.example/cookie-policy">Cookie Policy</a>'
+                + POLICY * 20
+            ),
+            "https://partner.example/cookie-policy": POLICY * 20,
+        },
+    )
+    assert (
+        find.find_documents("https://x.com/", ("cookies",))["documents"]["cookies"][
+            "status"
+        ]
+        == "not_found"
+    )

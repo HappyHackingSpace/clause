@@ -23,6 +23,7 @@ import {
   rankCandidates,
   scoreCandidate,
   rankPassages,
+  withoutTracking,
   readsLike,
   searchQuestion,
   splitIntoChunks,
@@ -178,18 +179,21 @@ export function readsAsDocument(url, page, profile, shared) {
   );
 }
 
+// As discovery._page_identity: the page a URL shows, for comparing two of them.
+const pageIdentity = (url) => withoutFragment(withoutTracking(url));
+
 /**
  * As discovery._linked_from: the site's links on its profile.linked_from document (spotify.com's
- * privacy policy links the cookie policy), on the site's or that document's domain only, since a
- * privacy policy also lists its partners' policies. A link to a section of the page is that page.
+ * privacy policy links the cookie policy), on the site's domain only, since a privacy policy also
+ * lists its partners' policies. A link to a section of the page is that page.
  */
 async function linkedFrom(site, profile, shared, loadPage) {
   const doc = await findDocument(site, profile.linked_from, shared, loadPage);
   if (!doc) return [];
-  const here = withoutFragment(doc.url);
-  const [onSite, onDoc] = [sameSiteAs(site, shared), sameSiteAs(doc.url, shared)];
-  const links = doc.links.filter(({ url }) => withoutFragment(url) !== here && (onSite(url) || onDoc(url)));
-  return rankCandidates(links, profile, onDoc).map((link) => ({ ...link, from: doc.url }));
+  const here = pageIdentity(doc.url);
+  const onSite = sameSiteAs(site, shared);
+  const links = doc.links.filter(({ url }) => pageIdentity(url) !== here && onSite(url));
+  return rankCandidates(links, profile, onSite).map((link) => ({ ...link, from: here }));
 }
 
 /** The site's document page ({url, text, links}) for docType, or null. */
@@ -205,6 +209,8 @@ export async function findDocument(site, docType, shared, loadPage) {
     tried++;
     const page = await loadPage(link.url);
     if (!page || redirectedToError(link.url, page)) return null;
+    // An old link may redirect back to a section of the document it came from.
+    if (link.from && pageIdentity(page.url || link.url) === link.from) return null;
     if (link.guessed && profile.needs_name && !readsAsDocument(link.url, page, profile, shared)) return null;
     // The hub step comes before the length check: a short hub still links the document.
     const doc = link.given ? page : await pastHub(link, page, docType, shared, loadPage, link.from || site);

@@ -538,3 +538,21 @@ test("the privacy policy's link to the site's cookie policy is followed, as in d
   // lemonde.fr's privacy policy lists its ad partners' cookie policies, and a section of the page is the page.
   assert.equal(await findDocument("https://e.com", "cookies", shared, pagesWith(["https://ads.example/cookie-policy", "Cookie Policy"])), null);
 });
+
+test("a linked cookie policy must load as another page, on the site's own domain, as in discovery.py", async () => {
+  const home = (privacy) => page("https://e.com/", "Home", [[privacy, "Privacy Policy"]]);
+  // An old link that lands back on a section of the privacy policy is that document.
+  const back = await findDocument("https://e.com", "cookies", shared, site({
+    "https://e.com": home("https://e.com/privacy"),
+    "https://e.com/privacy": page("https://e.com/privacy?utm_source=legal", POLICY, [["https://e.com/old-cookie-policy", "Cookie Policy"]]),
+    "https://e.com/old-cookie-policy": page("https://e.com/old-cookie-policy", POLICY, [], "https://e.com/privacy?utm_source=legal#cookies"),
+  }));
+  assert.equal(back, null);
+  // A partner's privacy policy links the partner's cookie policy.
+  const partner = await findDocument("https://e.com", "cookies", shared, site({
+    "https://e.com": home("https://partner.example/privacy-policy"),
+    "https://partner.example/privacy-policy": page("https://partner.example/privacy-policy", POLICY, [["https://partner.example/cookie-policy", "Cookie Policy"]]),
+    "https://partner.example/cookie-policy": page("https://partner.example/cookie-policy", COOKIES),
+  }));
+  assert.equal(partner, null);
+});

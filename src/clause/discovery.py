@@ -1068,18 +1068,28 @@ def _linked_from(input_url: str, profile: DocumentProfile) -> str | None:
         return None
     if not (resp := _http_get(doc_url)):
         return None
-    here = urldefrag(resp.url)[0].rstrip("/")
+    here = _page_identity(resp.url)
     # A privacy policy lists its partners' own policies (lemonde.fr links integralads.com's
-    # cookie policy): only the site's, or its policy's, domain counts.
-    domains = {registrable_domain(urlsplit(u).hostname or "") for u in (input_url, resp.url)}
-    # A link to a section of the page ("#cookies") is that document, not this one.
-    links = {
-        u: t
+    # cookie policy), and a partner's privacy policy links the partner's: only the site's domain counts.
+    domain = registrable_domain(urlsplit(input_url).hostname or "")
+    links = [
+        (u, t)
         for u, t in _collect_link_candidates(resp.text, resp.url, limit=100, profile=profile)
-        if urldefrag(u)[0].rstrip("/") != here and registrable_domain(urlsplit(u).hostname or "") in domains
-    }
-    best = _pick_best_verified_candidate(list(links.items()), max_verify=5, profile=profile, site=resp.url)
-    return _past_hub(best, links[best], profile, resp.url) if best else None
+        if registrable_domain(urlsplit(u).hostname or "") == domain
+    ]
+    links.sort(key=lambda pair: _score_candidate(pair[0], pair[1], profile, resp.url))
+    for url, text in links[:5]:
+        # Each is loaded: a strong name is no proof the page is live, and an old link may redirect
+        # back to a section of the privacy policy ("#cookies"), which is that document, not this one.
+        if _page_identity(url) == here or not (target := _http_get(url)) or _page_identity(target.url) == here:
+            continue
+        return _past_hub(url, text, profile, resp.url)
+    return None
+
+
+def _page_identity(url: str) -> str:
+    """The page a URL shows, for comparing two of them: no fragment, tracking tags or default port."""
+    return _without_tracking(_without_default_port(urldefrag(url)[0])).rstrip("/")
 
 
 def _in_sitemap_folder(url: str, sitemap: str) -> bool:
