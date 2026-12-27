@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   releases no longer support it.
 
 ### Added
+- `clause find --type cookies` (or `all`) finds a site's cookie policy, in English and the other languages
+  discovery reads; `GET /v1/find` takes the same types. Grading cookie policies comes later.
 - Discovery recognizes privacy and terms links in Czech, Polish, Dutch and Russian, in the CLI and the
   extension, so seznam.cz resolves to its "Ochrana údajů" and "Smluvní podmínky" pages.
 - `clause eval-ask` scores `clause ask` on the PrivacyQA test questions: sentence-level evidence F1 against the

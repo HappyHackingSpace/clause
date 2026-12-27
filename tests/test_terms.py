@@ -52,7 +52,7 @@ def test_direct_terms_url_is_used_as_is():
 
 def test_unknown_doc_type_rejected():
     with pytest.raises(ValueError):
-        resolve_document_url("https://example.com", "cookies")
+        resolve_document_url("https://example.com", "refunds")
     with pytest.raises(ValueError):
         build_user_prompt("x", doc_type="cookies")
 

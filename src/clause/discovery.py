@@ -11,7 +11,14 @@ from urllib.parse import unquote, urldefrag, urljoin, urlparse, urlsplit, urluns
 
 from bs4 import BeautifulSoup
 
-from clause.fetching import MAX_DOWNLOAD_BYTES, _fetch_text, _head_ok, _http_get, _response_text
+from clause.fetching import (
+    _MIN_TEXT_LENGTH_POLICY,
+    MAX_DOWNLOAD_BYTES,
+    _fetch_text,
+    _head_ok,
+    _http_get,
+    _response_text,
+)
 from clause.flows import _service_name
 from clause.thirdparty import registrable_domain
 
@@ -210,6 +217,53 @@ _TERMS_COMMON_PATHS = [
 ]
 
 
+_COOKIE_REGEX_PATTERNS = [
+    re.compile(r"cookies?[-_\s]?(?:policy|notice|statement|declaration)\b", re.IGNORECASE),
+    re.compile(r"\bcookies?/policy\b", re.IGNORECASE),
+    # The same in other languages. No \b next to non-ASCII letters, as for the other profiles.
+    re.compile(
+        r"[cç]erez[-_\s]+politikas|cookie[-_\s]?richtlinie|cookie[-_\s]?erkl[aä]rung"
+        r"|pol[ií]tica[-_\s]+de[-_\s]+cookies|politique[-_\s]+(?:de[-_\s]+|relative[-_\s]+aux[-_\s]+)?cookies"
+        r"|informativa[-_\s]+(?:sui[-_\s]+)?cookie|cookiebeleid|cookieverklaring|polityka[-_\s]+cookies"
+        r"|z[aá]sady[-_\s]+(?:pou[zž][ií]v[aá]n[ií][-_\s]+)?cookies|политика[-_\s]+(?:использования[-_\s]+)?(?:файлов[-_\s]+)?cookie",
+        re.IGNORECASE,
+    ),
+    # The bare word, which alone is not enough: see DocumentProfile.needs_name.
+    re.compile(r"\bcookies?\b", re.IGNORECASE),
+    re.compile(r"[cç]erez", re.IGNORECASE),
+]
+
+_COOKIE_CUES = ("cookie", "cookies", "çerez", "cerez")
+
+_COOKIE_KEYWORDS = [
+    "cookie policy",
+    "cookies policy",
+    "cookie notice",
+    "cookie statement",
+    "çerez politikası",
+    "cookie-richtlinie",
+    "política de cookies",
+    "politique de cookies",
+    "politique relative aux cookies",
+    "informativa sui cookie",
+    "cookiebeleid",
+    "polityka cookies",
+]
+
+# No "/legal" hub at the end, unlike the terms: most sites cover cookies inside the privacy
+# policy, and a hub with no cookie link is no answer.
+_COOKIE_COMMON_PATHS = [
+    "/cookies",
+    "/cookie-policy",
+    "/cookies-policy",
+    "/legal/cookies",
+    "/legal/cookie-policy",
+    "/policies/cookies",
+    "/privacy/cookies",
+    "/tr/cerez-politikasi",
+]
+
+
 @dataclass(frozen=True)
 class DocumentProfile:
     """Discovery cues for one legal document type.
@@ -223,6 +277,11 @@ class DocumentProfile:
     cues: tuple[str, ...]
     keywords: tuple[str, ...]
     common_paths: tuple[str, ...]
+    # A link whose only evidence is the bare word is no candidate unless its path names the
+    # document ("/cookies"). "Cookie settings" opens a consent dialog, and a bakery's
+    # "/recipes/chocolate-chip-cookies" is no policy; a weak privacy or terms link is
+    # usually a hub that the hub step follows instead.
+    needs_name: bool = False
 
 
 PROFILES: dict[str, DocumentProfile] = {
@@ -240,18 +299,34 @@ PROFILES: dict[str, DocumentProfile] = {
         tuple(_TERMS_KEYWORDS),
         tuple(_TERMS_COMMON_PATHS),
     ),
+    "cookies": DocumentProfile(
+        "cookies",
+        tuple(_COOKIE_REGEX_PATTERNS),
+        _COOKIE_CUES,
+        tuple(_COOKIE_KEYWORDS),
+        tuple(_COOKIE_COMMON_PATHS),
+        needs_name=True,
+    ),
 }
-DOC_TYPES: tuple[str, ...] = tuple(PROFILES)
+# The types discovery can find; analysis has a rubric for DOC_TYPES only.
+FINDABLE_TYPES: tuple[str, ...] = tuple(PROFILES)
+DOC_TYPES: tuple[str, ...] = ("privacy", "terms")
 
 _PRIVACY = PROFILES["privacy"]
 
 
+def require_doc_type(doc_type: str) -> None:
+    """Raise ValueError unless ``doc_type`` is one analysis has a rubric for."""
+    if doc_type not in DOC_TYPES:
+        raise ValueError(f"unknown doc_type {doc_type!r}; expected one of {DOC_TYPES}")
+
+
 def get_profile(doc_type: str) -> DocumentProfile:
-    """Return the discovery profile for ``doc_type`` ("privacy" or "terms")."""
+    """Return the discovery profile for ``doc_type`` ("privacy", "terms" or "cookies")."""
     try:
         return PROFILES[doc_type]
     except KeyError:
-        raise ValueError(f"unknown doc_type {doc_type!r}; expected one of {DOC_TYPES}") from None
+        raise ValueError(f"unknown doc_type {doc_type!r}; expected one of {FINDABLE_TYPES}") from None
 
 
 # Priority/discovery configurations
@@ -270,6 +345,26 @@ def _is_document_like(s: str, profile: DocumentProfile = _PRIVACY) -> bool:
     """
     s = (s or "").lower()
     return any(k in s for k in profile.cues)
+
+
+def _is_document_url(url: str, profile: DocumentProfile) -> bool:
+    """Whether a URL's path and query point at the profile's document itself.
+
+    For a profile that needs the name, a cue in a folder is not enough: "/cookies/settings"
+    is a consent page and "/recipes/chocolate-chip-cookies" a recipe, while "/legal/cookies"
+    and "/cookie-policy" are the policy.
+    """
+    parts = urlsplit(url)
+    if not _is_document_like(f"{parts.path}?{parts.query}", profile):
+        return False
+    if not profile.needs_name:
+        return True
+    if _is_article_slug(url):
+        return False
+    if _get_url_priority(parts.path, profile) < _get_url_priority(profile.doc_type, profile):
+        return True
+    segments = [s for s in parts.path.split("/") if s]
+    return bool(segments) and _SLUG_EXTENSION.sub("", unquote(segments[-1])).lower() in profile.cues
 
 
 def _light_verify(url: str) -> bool:
@@ -558,6 +653,13 @@ def _collect_link_candidates(
         url_priority = _get_url_priority(url_path, profile)
         anchor_priority = _get_url_priority(anchor_text, profile)
         if (
+            profile.needs_name
+            and min(url_priority, anchor_priority) >= _get_url_priority(profile.doc_type, profile)
+            and not any(kw in anchor_text for kw in profile.keywords)
+            and not _is_document_url(full_url, profile)
+        ):
+            continue
+        if (
             _is_document_like(url_path, profile)
             or _is_document_like(anchor_text, profile)
             or url_priority < _NO_MATCH_PRIORITY
@@ -667,7 +769,7 @@ def _home_tiebreak(url: str, profile: DocumentProfile) -> tuple[bool, bool, bool
     before "/legal/terms/". A hub's links keep page order instead (see _past_hub).
     """
     names_this = _names_document(url, profile)
-    other = not names_this and any(_names_document(url, p) for p in PROFILES.values() if p is not profile)
+    other = not names_this and any(_names_document(url, PROFILES[t]) for t in DOC_TYPES if t != profile.doc_type)
     return other, not names_this, "#" in url, len(_SLUG_WORD.findall(urlsplit(url).path))
 
 
@@ -772,6 +874,26 @@ def _off_topic(url: str) -> bool:
 _MAX_PARENT_TRIES = 2
 
 
+def _reads_as_document(url: str, profile: DocumentProfile) -> bool:
+    """Whether a guessed path, fetched, still names the document and its text is about it.
+
+    An existence check is not enough where a site answers every path: booking.com sends
+    "/cookies" to a hotel search, and github.com/cookie-policy is someone's profile, empty
+    without a browser.
+    """
+    resp = _http_get(url)
+    text = (_response_text(resp) or "").lower() if resp else ""
+    # The extraction minimum, not _JUDGE_MIN_CHARS: a short cookie policy is still the policy.
+    # Policy vocabulary too, as a bakery's "/cookies" page also says "cookies".
+    return (
+        resp is not None
+        and _is_document_url(resp.url or url, profile)
+        and len(text) >= _MIN_TEXT_LENGTH_POLICY
+        and any(cue in text for cue in profile.cues)
+        and bool(_POLICY_WORDS.search(text))
+    )
+
+
 def _parent_document(
     links: list[tuple[str, str]], profile: DocumentProfile, site: str, hub_score: tuple[int, int, int]
 ) -> str | None:
@@ -808,7 +930,8 @@ def _past_hub(url: str, anchor_text: str, profile: DocumentProfile, site: str) -
     """
     score = _score_candidate(url, anchor_text, profile, site)
     bare = _get_url_priority(profile.doc_type, profile)
-    others = [p for p in PROFILES.values() if p.doc_type != profile.doc_type]
+    # Only the analyzed types: a "Privacy & Cookie Policy" label still names the privacy policy.
+    others = [PROFILES[t] for t in DOC_TYPES if t != profile.doc_type]
     # An exact label ("Privacy Policy") is strong evidence however generic the URL is; a label
     # that names both documents is not (whatsapp.com's "/legal/" hub, "Terms & Privacy Policy").
     label = anchor_text.lower()
@@ -859,7 +982,7 @@ def resolve_document_url(input_url: str, doc_type: str = "privacy") -> tuple[str
 
     Args:
         input_url: The site or document URL to start from.
-        doc_type: "privacy" or "terms".
+        doc_type: "privacy", "terms" or "cookies".
 
     Returns:
         A tuple of (resolved_url, original_input_url).
@@ -873,7 +996,7 @@ def resolve_document_url(input_url: str, doc_type: str = "privacy") -> tuple[str
 
     # If input already looks like the requested document. Only the path and query count:
     # a hostname such as privacyguides.org says nothing about the page.
-    if _is_document_like(f"{parsed.path}?{parsed.query}", profile):
+    if _is_document_url(input_url, profile):
         return input_url, None
 
     base = f"{parsed.scheme}://{parsed.netloc}".rstrip("/")
@@ -917,9 +1040,13 @@ def resolve_document_url(input_url: str, doc_type: str = "privacy") -> tuple[str
             return cand, input_url
 
     # === PHASE 3: Common paths (last resort) ===
-    if candidate_url := _first_verified([base + path for path in profile.common_paths]):
+    paths = [base + path for path in profile.common_paths]
+    while candidate_url := _first_verified(paths):
         logger.debug("Found via common path: %s", candidate_url)
-        return _past_hub(candidate_url, "", profile, base), input_url
+        if not profile.needs_name or _reads_as_document(candidate_url, profile):
+            return _past_hub(candidate_url, "", profile, base), input_url
+        # A live page that is something else: the next guess may still be the document.
+        paths = paths[paths.index(candidate_url) + 1 :]
 
     # Batch by batch, as above: each gets its own allowance of off-topic pages.
     for urls in sectional:

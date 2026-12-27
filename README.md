@@ -74,7 +74,7 @@ clause github.com --doc-type both --html report.html   # one page to share
 | Command | What it does |
 | --- | --- |
 | `clause <site>` | Grade the privacy policy (`--doc-type terms` or `both`), as a summary, JSON (`--json`) or HTML (`--html`); `--lang Turkish` translates the findings, never the quotes |
-| `clause find <site>` | Show which documents discovery picks, without a model |
+| `clause find <site>` | Show which documents discovery picks, without a model (`--type cookies` or `all`: the cookie policy too) |
 | `clause ask <site> "<question>"` | Answer from the document, with the quotes behind the answer |
 | `clause compare <site> <site> ...` | Line up several sites' grades and clauses (`--flows`: and who gets each kind of data) |
 | `clause watch <sites.txt>` | Re-check sites and report changed documents (Atom feed, webhook) |
