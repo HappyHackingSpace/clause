@@ -7,14 +7,13 @@ API key and answers in about a second per site.
 import json
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
-from urllib.parse import urlsplit
 
 import click
 
 from clause.discovery import (
     DOC_TYPES,
     FINDABLE_TYPES,
-    _is_document_like,
+    _is_document_url,
     get_profile,
     resolve_document_url,
 )
@@ -44,8 +43,7 @@ def find_documents(url: str, doc_types: tuple[str, ...] = DOC_TYPES) -> dict[str
         if original is not None:
             documents[doc_type] = {"status": "found", "url": resolved}
             continue
-        parts = urlsplit(url)
-        given = _is_document_like(f"{parts.path}?{parts.query}", get_profile(doc_type))
+        given = _is_document_url(url, get_profile(doc_type))
         documents[doc_type] = (
             {"status": "given", "url": url}
             if given

@@ -11,7 +11,14 @@ from urllib.parse import unquote, urldefrag, urljoin, urlparse, urlsplit, urluns
 
 from bs4 import BeautifulSoup
 
-from clause.fetching import MAX_DOWNLOAD_BYTES, _fetch_text, _head_ok, _http_get, _response_text
+from clause.fetching import (
+    _MIN_TEXT_LENGTH_POLICY,
+    MAX_DOWNLOAD_BYTES,
+    _fetch_text,
+    _head_ok,
+    _http_get,
+    _response_text,
+)
 from clause.flows import _service_name
 from clause.thirdparty import registrable_domain
 
@@ -340,6 +347,26 @@ def _is_document_like(s: str, profile: DocumentProfile = _PRIVACY) -> bool:
     return any(k in s for k in profile.cues)
 
 
+def _is_document_url(url: str, profile: DocumentProfile) -> bool:
+    """Whether a URL's path and query point at the profile's document itself.
+
+    For a profile that needs the name, a cue in a folder is not enough: "/cookies/settings"
+    is a consent page and "/recipes/chocolate-chip-cookies" a recipe, while "/legal/cookies"
+    and "/cookie-policy" are the policy.
+    """
+    parts = urlsplit(url)
+    if not _is_document_like(f"{parts.path}?{parts.query}", profile):
+        return False
+    if not profile.needs_name:
+        return True
+    if _is_article_slug(url):
+        return False
+    if _get_url_priority(parts.path, profile) < _get_url_priority(profile.doc_type, profile):
+        return True
+    segments = [s for s in parts.path.split("/") if s]
+    return bool(segments) and _SLUG_EXTENSION.sub("", unquote(segments[-1])).lower() in profile.cues
+
+
 def _light_verify(url: str) -> bool:
     """Low-cost check that a URL likely points to a privacy policy page.
 
@@ -629,7 +656,7 @@ def _collect_link_candidates(
             profile.needs_name
             and min(url_priority, anchor_priority) >= _get_url_priority(profile.doc_type, profile)
             and not any(kw in anchor_text for kw in profile.keywords)
-            and not _names_document(full_url, profile)
+            and not _is_document_url(full_url, profile)
         ):
             continue
         if (
@@ -856,11 +883,14 @@ def _reads_as_document(url: str, profile: DocumentProfile) -> bool:
     """
     resp = _http_get(url)
     text = (_response_text(resp) or "").lower() if resp else ""
+    # The extraction minimum, not _JUDGE_MIN_CHARS: a short cookie policy is still the policy.
+    # Policy vocabulary too, as a bakery's "/cookies" page also says "cookies".
     return (
         resp is not None
-        and _names_document(resp.url or url, profile)
-        and len(text) >= _JUDGE_MIN_CHARS
+        and _is_document_url(resp.url or url, profile)
+        and len(text) >= _MIN_TEXT_LENGTH_POLICY
         and any(cue in text for cue in profile.cues)
+        and bool(_POLICY_WORDS.search(text))
     )
 
 
@@ -966,7 +996,7 @@ def resolve_document_url(input_url: str, doc_type: str = "privacy") -> tuple[str
 
     # If input already looks like the requested document. Only the path and query count:
     # a hostname such as privacyguides.org says nothing about the page.
-    if _is_document_like(f"{parsed.path}?{parsed.query}", profile):
+    if _is_document_url(input_url, profile):
         return input_url, None
 
     base = f"{parsed.scheme}://{parsed.netloc}".rstrip("/")
@@ -1010,10 +1040,13 @@ def resolve_document_url(input_url: str, doc_type: str = "privacy") -> tuple[str
             return cand, input_url
 
     # === PHASE 3: Common paths (last resort) ===
-    if candidate_url := _first_verified([base + path for path in profile.common_paths]):
+    paths = [base + path for path in profile.common_paths]
+    while candidate_url := _first_verified(paths):
         logger.debug("Found via common path: %s", candidate_url)
         if not profile.needs_name or _reads_as_document(candidate_url, profile):
             return _past_hub(candidate_url, "", profile, base), input_url
+        # A live page that is something else: the next guess may still be the document.
+        paths = paths[paths.index(candidate_url) + 1 :]
 
     # Batch by batch, as above: each gets its own allowance of off-topic pages.
     for urls in sectional:
