@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   analyzeUrl,
+  docTypesFor,
   flowRows,
   appUrl,
   askRequest,
@@ -218,4 +219,9 @@ test("flowRows groups practices by kind of data and keeps each quote's claims", 
     { quote: "Q2", claims: ["Providing the service"] },
   ]);
   assert.deepEqual(flowRows(undefined, tables), []);
+});
+
+test("the cookie policy is graded unless the settings turn it off", () => {
+  assert.deepEqual(docTypesFor({}), ["privacy", "terms", "cookies"]);
+  assert.deepEqual(docTypesFor({ cookies: false }), ["privacy", "terms"]);
 });

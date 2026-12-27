@@ -359,6 +359,32 @@ export function isDocumentLike(s, profile) {
   return profile.cues.some((cue) => lower.includes(cue));
 }
 
+/**
+ * As discovery._is_document_url: whether a URL's path and query point at the document itself.
+ * For a profile that needs the name, a cue in a folder ("/cookies/settings") is not enough.
+ */
+export function isDocumentUrl(url, profile) {
+  const parts = new URL(url);
+  if (!isDocumentLike(`${parts.pathname}?${parts.search.slice(1)}`, profile)) return false;
+  if (!profile.needs_name) return true;
+  if (isArticleSlug(url)) return false;
+  if (urlPriority(parts.pathname, profile) < urlPriority(profile.doc_type, profile)) return true;
+  const segments = parts.pathname.split("/").filter(Boolean);
+  if (!segments.length) return false;
+  let last = segments[segments.length - 1];
+  try {
+    last = decodeURIComponent(last);
+  } catch {
+    // A malformed escape: compare the segment as it is.
+  }
+  return profile.cues.includes(last.replace(SLUG_EXTENSION, "").toLowerCase());
+}
+
+/** The profiles of the two documents "both" means, which discovery tells apart, keyed by type. */
+export function pairedProfiles(shared) {
+  return Object.fromEntries(shared.both_types.map((t) => [t, shared.discovery[t]]));
+}
+
 export function urlPriority(url, profile) {
   const idx = patterns(profile).findIndex((re) => re.test(url));
   return idx < 0 ? NO_MATCH : idx;
@@ -511,8 +537,11 @@ export function rankCandidates(links, profile, isSameSite = () => true, { homeTi
       urlPriority(urlPath, profile) < NO_MATCH ||
       urlPriority(anchor, profile) < NO_MATCH;
     if (!relevant) continue;
-    const existing = best.get(url);
     const hasKw = (s) => profile.keywords.some((k) => s.includes(k));
+    // As discovery.DocumentProfile.needs_name: the bare word alone ("Cookie settings") is no candidate.
+    const weak = Math.min(urlPriority(urlPath, profile), urlPriority(anchor, profile)) >= urlPriority(profile.doc_type, profile);
+    if (profile.needs_name && weak && !hasKw(anchor) && !isDocumentUrl(url, profile)) continue;
+    const existing = best.get(url);
     if (existing === undefined || (hasKw(anchor) && !hasKw(existing))) best.set(url, anchor);
   }
   return [...best.entries()]

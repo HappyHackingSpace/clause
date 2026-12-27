@@ -1,6 +1,6 @@
 # Clause browser extension
 
-A Manifest V3 extension that grades the privacy policy and terms of service of the site you are on and
+A Manifest V3 extension that grades the privacy policy, terms of service and cookie policy of the site you are on and
 shows named clauses (such as "Trains AI on your content") and the weakest categories with their verified
 quotes, GDPR and CCPA disclosure coverage, and (with a server) changes since the last analysis and the site's
 ToS;DR grade. Clicking a quote opens the document
@@ -12,6 +12,10 @@ With **List what data the privacy policy collects** turned on in the options, th
 each kind of data the policy names, what it is used for, and who receives it (companies by name when the
 policy names them), each with its verified sentence, like `clause --flows`. It costs one more model call per
 privacy policy, run while the policy is scored.
+
+The cookie card grades a separate cookie policy where the site has one (for example "Treats browsing as
+consent" or "Lets you reject all extra cookies"); most sites cover cookies in the privacy policy, and the card
+then says no separate one was found. **Grade the cookie policy too** in the options turns it off.
 
 It works in one of two modes, chosen in the options:
 

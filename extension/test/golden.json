@@ -2978,6 +2978,29 @@
     false,
     false
    ]
+  },
+  "cookies": {
+   "ranked": [
+    "https://www.example.org/p/42",
+    "https://www.example.org/tr/cerez-politikasi",
+    "https://www.example.org/legal/cookies",
+    "https://www.example.org/privacy",
+    "https://www.example.org/legal"
+   ],
+   "home_ranked": [
+    "https://www.example.org/p/42",
+    "https://www.example.org/tr/cerez-politikasi",
+    "https://www.example.org/legal/cookies",
+    "https://www.example.org/privacy",
+    "https://www.example.org/legal"
+   ],
+   "document_like": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ]
   }
  },
  "candidates": {
@@ -3072,6 +3095,28 @@
     "https://www.example.org/legal/ssa",
     "product terms"
    ]
+  ],
+  "cookies": [
+   [
+    "https://www.example.org/p/42",
+    "cookie policy"
+   ],
+   [
+    "https://www.example.org/legal/cookies",
+    "cookies"
+   ],
+   [
+    "https://www.example.org/tr/cerez-politikasi",
+    "çerez politikası"
+   ],
+   [
+    "https://www.example.org/privacy",
+    "privacy & cookies"
+   ],
+   [
+    "https://www.example.org/legal",
+    "legal"
+   ]
   ]
  },
  "untracked": [
@@ -3100,6 +3145,316 @@
    "https://x.com/terms"
   ]
  ],
+ "collected": {
+  "privacy": {
+   "links": [
+    [
+     "https://www.example.org/",
+     "cookie settings"
+    ],
+    [
+     "https://www.example.org/cookies/settings",
+     "cookie settings"
+    ],
+    [
+     "https://www.example.org/recipes/chocolate-chip-cookies",
+     "cookies"
+    ],
+    [
+     "https://www.example.org/legal/cookies",
+     "cookies"
+    ],
+    [
+     "https://www.example.org/p/42",
+     "cookie policy"
+    ],
+    [
+     "https://www.example.org/de/cookie-richtlinie",
+     "cookie-richtlinie"
+    ],
+    [
+     "https://www.example.org/privacy",
+     "privacy policy"
+    ]
+   ],
+   "kept": [
+    "https://www.example.org/legal/cookies",
+    "https://www.example.org/privacy"
+   ]
+  },
+  "terms": {
+   "links": [
+    [
+     "https://www.example.org/",
+     "cookie settings"
+    ],
+    [
+     "https://www.example.org/cookies/settings",
+     "cookie settings"
+    ],
+    [
+     "https://www.example.org/recipes/chocolate-chip-cookies",
+     "cookies"
+    ],
+    [
+     "https://www.example.org/legal/cookies",
+     "cookies"
+    ],
+    [
+     "https://www.example.org/p/42",
+     "cookie policy"
+    ],
+    [
+     "https://www.example.org/de/cookie-richtlinie",
+     "cookie-richtlinie"
+    ],
+    [
+     "https://www.example.org/privacy",
+     "privacy policy"
+    ]
+   ],
+   "kept": [
+    "https://www.example.org/legal/cookies"
+   ]
+  },
+  "cookies": {
+   "links": [
+    [
+     "https://www.example.org/",
+     "cookie settings"
+    ],
+    [
+     "https://www.example.org/cookies/settings",
+     "cookie settings"
+    ],
+    [
+     "https://www.example.org/recipes/chocolate-chip-cookies",
+     "cookies"
+    ],
+    [
+     "https://www.example.org/legal/cookies",
+     "cookies"
+    ],
+    [
+     "https://www.example.org/p/42",
+     "cookie policy"
+    ],
+    [
+     "https://www.example.org/de/cookie-richtlinie",
+     "cookie-richtlinie"
+    ],
+    [
+     "https://www.example.org/privacy",
+     "privacy policy"
+    ]
+   ],
+   "kept": [
+    "https://www.example.org/de/cookie-richtlinie",
+    "https://www.example.org/legal/cookies",
+    "https://www.example.org/p/42"
+   ]
+  }
+ },
+ "document_url": {
+  "privacy": [
+   [
+    "https://www.example.org/",
+    false
+   ],
+   [
+    "https://www.example.org/cookies/settings",
+    false
+   ],
+   [
+    "https://www.example.org/recipes/chocolate-chip-cookies",
+    false
+   ],
+   [
+    "https://www.example.org/legal/cookies",
+    false
+   ],
+   [
+    "https://www.example.org/p/42",
+    false
+   ],
+   [
+    "https://www.example.org/de/cookie-richtlinie",
+    false
+   ],
+   [
+    "https://www.example.org/privacy",
+    true
+   ],
+   [
+    "https://www.example.org/wiki/Policy:Donor_privacy_policy",
+    true
+   ],
+   [
+    "https://www.example.org/wiki/Policy:Privacy_policy",
+    true
+   ],
+   [
+    "https://www.example.org/legal",
+    false
+   ],
+   [
+    "https://www.example.org/datenschutz",
+    true
+   ],
+   [
+    "https://www.example.org/about",
+    false
+   ],
+   [
+    "https://www.example.org/privacy",
+    true
+   ],
+   [
+    "https://www.example.org/legal-center",
+    false
+   ],
+   [
+    "https://www.example.org/legal/privacy",
+    true
+   ],
+   [
+    "https://www.example.org/ochrana-udaju/",
+    true
+   ],
+   [
+    "https://www.example.org/pl/polityka",
+    false
+   ],
+   [
+    "https://www.example.org/ru/legal",
+    false
+   ]
+  ],
+  "terms": [
+   [
+    "https://www.example.org/",
+    false
+   ],
+   [
+    "https://www.example.org/cookies/settings",
+    false
+   ],
+   [
+    "https://www.example.org/recipes/chocolate-chip-cookies",
+    false
+   ],
+   [
+    "https://www.example.org/legal/cookies",
+    false
+   ],
+   [
+    "https://www.example.org/p/42",
+    false
+   ],
+   [
+    "https://www.example.org/de/cookie-richtlinie",
+    false
+   ],
+   [
+    "https://www.example.org/privacy",
+    false
+   ],
+   [
+    "https://www.example.org/legal/terms-of-use",
+    true
+   ],
+   [
+    "https://www.example.org/terms",
+    true
+   ],
+   [
+    "https://www.example.org/eula",
+    false
+   ],
+   [
+    "https://www.example.org/legal",
+    false
+   ],
+   [
+    "https://www.example.org/smluvni-podminky",
+    true
+   ],
+   [
+    "https://www.example.org/regulamin",
+    true
+   ],
+   [
+    "https://www.example.org/ru/rules",
+    false
+   ],
+   [
+    "https://www.example.org/legal/offer-terms/#Free_Trial",
+    true
+   ],
+   [
+    "https://www.example.org/legal/terms/",
+    true
+   ],
+   [
+    "https://www.example.org/privacy",
+    false
+   ],
+   [
+    "https://www.example.org/legal/ssa",
+    false
+   ]
+  ],
+  "cookies": [
+   [
+    "https://www.example.org/",
+    false
+   ],
+   [
+    "https://www.example.org/cookies/settings",
+    false
+   ],
+   [
+    "https://www.example.org/recipes/chocolate-chip-cookies",
+    false
+   ],
+   [
+    "https://www.example.org/legal/cookies",
+    true
+   ],
+   [
+    "https://www.example.org/p/42",
+    false
+   ],
+   [
+    "https://www.example.org/de/cookie-richtlinie",
+    true
+   ],
+   [
+    "https://www.example.org/privacy",
+    false
+   ],
+   [
+    "https://www.example.org/p/42",
+    false
+   ],
+   [
+    "https://www.example.org/legal/cookies",
+    true
+   ],
+   [
+    "https://www.example.org/tr/cerez-politikasi",
+    true
+   ],
+   [
+    "https://www.example.org/privacy",
+    false
+   ],
+   [
+    "https://www.example.org/legal",
+    false
+   ]
+  ]
+ },
  "names_document": {
   "privacy": [
    [
@@ -3223,6 +3578,68 @@
    [
     "https://x.com/policy-archives/terms-of-service/2015-05-25",
     true
+   ]
+  ],
+  "cookies": [
+   [
+    "https://x.de/b/AGB-Polyester-Clothing-for-Women/123",
+    false
+   ],
+   [
+    "https://x.com/shop/inflyunet-stop-tos-30324",
+    false
+   ],
+   [
+    "https://x.de/agb",
+    false
+   ],
+   [
+    "https://x.com/legal/tos.html",
+    false
+   ],
+   [
+    "https://x.com/legal/eula",
+    false
+   ],
+   [
+    "https://x.com/privacy",
+    false
+   ],
+   [
+    "https://x.com/legal/terms-of-service-europe",
+    false
+   ],
+   [
+    "https://x.com/legal/datenschutz.html",
+    false
+   ],
+   [
+    "https://x.com/blog/privacy-tips",
+    false
+   ],
+   [
+    "https://x.it/salute/nutrizione/22-04-13/tos/",
+    false
+   ],
+   [
+    "https://x.com/airport/no/tos.ar.html",
+    false
+   ],
+   [
+    "https://x.com/en-us/legal/tos",
+    false
+   ],
+   [
+    "https://x.com/shop/eula",
+    false
+   ],
+   [
+    "https://x.com/2022/04/13/tos/",
+    false
+   ],
+   [
+    "https://x.com/policy-archives/terms-of-service/2015-05-25",
+    false
    ]
   ]
  }

@@ -17,8 +17,9 @@ import {
   readingTime,
   salvageReply,
   isArticleSlug,
-  isDocumentLike,
+  isDocumentUrl,
   namesDocument,
+  pairedProfiles,
   rankCandidates,
   scoreCandidate,
   rankPassages,
@@ -29,7 +30,7 @@ import {
   urlPriority,
 } from "./pipeline.js";
 
-export const DEFAULT_DIRECT = { mode: "server", llmBase: "https://api.openai.com/v1", model: "gpt-4o-mini", apiKey: "", flows: false };
+export const DEFAULT_DIRECT = { mode: "server", llmBase: "https://api.openai.com/v1", model: "gpt-4o-mini", apiKey: "", flows: false, cookies: true };
 // How many candidate pages to try before giving up, and parallel model calls.
 const MAX_PAGES = 8;
 const CONCURRENCY = 3;
@@ -88,12 +89,13 @@ const sameSiteAs = (site, shared) => {
 /** Candidate links ({url, text}), best first: the page itself if it already is one (given: true), ranked links, common paths. */
 async function candidateLinks(site, profile, loadPage, shared) {
   const docType = Object.keys(shared.discovery).find((t) => shared.discovery[t] === profile);
-  if (isDocumentLike(new URL(site).pathname, profile)) return [{ url: site, text: "", given: true }];
+  if (isDocumentUrl(site, profile)) return [{ url: site, text: "", given: true }];
   const origin = new URL(site).origin;
   const home = await loadPage(origin);
-  const ranked = home ? rankCandidates(home.links, profile, sameSiteAs(site, shared), { homeTies: { docType, discovery: shared.discovery } }) : [];
+  const homeTies = { docType, discovery: pairedProfiles(shared) };
+  const ranked = home ? rankCandidates(home.links, profile, sameSiteAs(site, shared), { homeTies }) : [];
   const seen = new Set();
-  return [...ranked, ...profile.common_paths.map((p) => ({ url: origin + p, text: "" }))].filter(
+  return [...ranked, ...profile.common_paths.map((p) => ({ url: origin + p, text: "", guessed: true }))].filter(
     ({ url }) => !seen.has(url) && seen.add(url),
   );
 }
@@ -121,13 +123,15 @@ async function pastHub(link, page, docType, shared, loadPage, site) {
   const bare = urlPriority(docType, profile);
   // As discovery._past_hub: a label naming both documents ("Terms & Privacy Policy") is not strong.
   const label = String(link.text || "").toLowerCase();
-  const both = Object.entries(shared.discovery).some(([t, p]) => t !== docType && urlPriority(label, p) <= urlPriority(t, p));
+  // Only the paired documents: a "Privacy & Cookie Policy" label still names the privacy policy.
+  const others = Object.entries(pairedProfiles(shared)).filter(([t]) => t !== docType);
+  const both = others.some(([t, p]) => urlPriority(label, p) <= urlPriority(t, p));
   const strongUrl = !isArticleSlug(link.url) && urlPriority(pathPart(link.url), profile) < bare;
   if (score[2] <= -2 || strongUrl || (score[1] < bare && !both)) return page;
   // Judged by where it landed: /terms may redirect to the privacy policy itself.
   const landed = page.url || link.url;
   const wrongType =
-    Object.entries(shared.discovery).some(([t, p]) => t !== docType && namesDocument(landed, p, t)) &&
+    others.some(([t, p]) => namesDocument(landed, p, t)) &&
     !namesDocument(landed, profile, docType);
   if (page.text.length >= HUB_MAX_CHARS && !wrongType) return page;
   const here = withoutFragment(landed);
@@ -160,12 +164,27 @@ function usable(url, page, shared) {
   return page && page.text.length >= shared.min_document_chars && !redirectedToError(url, page) ? page : null;
 }
 
+/**
+ * As discovery._reads_as_document: a guessed path, loaded, still names the document and its text
+ * is about it. Some sites answer every path (booking.com sends "/cookies" to a hotel search).
+ */
+export function readsAsDocument(url, page, profile, shared) {
+  const text = page.text.toLowerCase();
+  return (
+    isDocumentUrl(page.url || url, profile) &&
+    text.length >= shared.min_document_chars &&
+    profile.cues.some((cue) => text.includes(cue)) &&
+    new RegExp(shared.policy_words, "i").test(text)
+  );
+}
+
 /** The site's document page ({url, text, links}) for docType, or null. */
 export async function findDocument(site, docType, shared, loadPage) {
   const profile = shared.discovery[docType];
   for (const link of (await candidateLinks(site, profile, loadPage, shared)).slice(0, MAX_PAGES)) {
     const page = await loadPage(link.url);
     if (!page || redirectedToError(link.url, page)) continue;
+    if (link.guessed && profile.needs_name && !readsAsDocument(link.url, page, profile, shared)) continue;
     // The hub step comes before the length check: a short hub still links the document.
     const doc = link.given ? page : await pastHub(link, page, docType, shared, loadPage, site);
     if (doc !== page) return doc; // a hub's target, already checked by usable()
@@ -281,7 +300,7 @@ export async function analyzeDirect(site, docType, settings, deps) {
   const profile = shared.discovery[docType];
   onProgress("Finding the document…");
   const doc = await findDocument(site, docType, shared, loadPage);
-  if (!doc) return { error: "Could not find or fetch the document on this site." };
+  if (!doc) return { error: "Could not find or fetch the document on this site.", missing: true };
   const key = deps.cache && (await resultKey(docType, doc.text, settings, shared));
   // Like the Python cache, only the model's replies are stored: the report is rebuilt
   // from them, so it carries this site's document URL and today's checks.
@@ -344,7 +363,7 @@ export async function askDirect(site, docType, question, settings, deps) {
   const { shared, loadPage, onProgress = () => {} } = deps;
   onProgress("Finding the document…");
   const doc = await findDocument(site, docType, shared, loadPage);
-  if (!doc) return { error: "Could not find or fetch the document on this site." };
+  if (!doc) return { error: "Could not find or fetch the document on this site.", missing: true };
   onProgress("Reading the relevant parts…");
   const { passage_size, passage_overlap, passages } = shared.ask;
   const chunks = splitIntoChunks(doc.text, passage_size, passage_overlap);

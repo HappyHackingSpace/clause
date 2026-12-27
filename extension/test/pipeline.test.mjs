@@ -17,6 +17,8 @@ import {
   flowsParts,
   salvageReply,
   isDocumentLike,
+  isDocumentUrl,
+  pairedProfiles,
   isVerbatim,
   letterGrade,
   normalize,
@@ -100,6 +102,16 @@ test("whether a URL names the document matches discovery.py", () => {
   }
 });
 
+test("cookie links and URLs are kept or skipped as in discovery.py", () => {
+  for (const [docType, { links, kept }] of Object.entries(golden.collected)) {
+    const urls = rankCandidates(links.map(([url, text]) => ({ url, text })), shared.discovery[docType]).map((c) => c.url);
+    assert.deepEqual(urls.sort(), kept, docType);
+  }
+  for (const [docType, rows] of Object.entries(golden.document_url)) {
+    for (const [url, expected] of rows) assert.equal(isDocumentUrl(url, shared.discovery[docType]), expected, `${docType} ${url}`);
+  }
+});
+
 test("link ranking matches discovery.py", () => {
   for (const [docType, cands] of Object.entries(golden.candidates)) {
     const profile = shared.discovery[docType];
@@ -107,7 +119,7 @@ test("link ranking matches discovery.py", () => {
     // Python ranks every candidate; rankCandidates also drops irrelevant links, so compare the relevant order.
     const ranked = rankCandidates(cands.map(([url, text]) => ({ url, text })), profile).map((c) => c.url);
     assert.deepEqual(ranked, golden.ranking[docType].ranked.filter((u) => ranked.includes(u)));
-    const home = rankCandidates(cands.map(([url, text]) => ({ url, text })), profile, undefined, { homeTies: { docType, discovery: shared.discovery } }).map((c) => c.url);
+    const home = rankCandidates(cands.map(([url, text]) => ({ url, text })), profile, undefined, { homeTies: { docType, discovery: pairedProfiles(shared) } }).map((c) => c.url);
     assert.deepEqual(home, golden.ranking[docType].home_ranked.filter((u) => home.includes(u)));
   }
 });

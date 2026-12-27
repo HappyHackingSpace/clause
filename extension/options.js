@@ -21,6 +21,7 @@ async function load() {
   $("model").value = settings.model;
   $("api-key").value = settings.apiKey;
   $("flows").checked = Boolean(settings.flows);
+  $("cookies").checked = settings.cookies !== false;
   document.querySelector(`input[name=mode][value=${settings.mode}]`).checked = true;
   showFields();
 }
@@ -41,6 +42,7 @@ function save() {
     model: $("model").value.trim() || DEFAULT_DIRECT.model,
     apiKey: $("api-key").value.trim(),
     flows: $("flows").checked,
+    cookies: $("cookies").checked,
   };
   const origin = settings.mode === "direct" ? new URL(llmBase).origin : base;
   // Called straight from the click: browsers only show permission prompts for user gestures.
