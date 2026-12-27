@@ -2,7 +2,7 @@ import {
   CLIENT_HEADERS,
   DEFAULT_API,
   DOC_LABELS,
-  DOC_TYPES,
+  docTypesFor,
   STORE_NAMES,
   analyzeUrl,
   appUrl,
@@ -47,7 +47,8 @@ async function fetchReport(base, site, docType, tosdr, flows) {
     return { error: errorMessage(0, null, base) };
   }
   const body = await resp.json().catch(() => null);
-  return resp.ok ? { report: body } : { error: errorMessage(resp.status, body, base) };
+  if (resp.ok) return { report: body };
+  return { error: errorMessage(resp.status, body, base), missing: body?.detail?.reason === "not_found" };
 }
 
 async function fetchAnswer(base, site, docType, question) {
@@ -111,8 +112,13 @@ function renderFlows(report) {
   return section;
 }
 
-function renderCard(docType, { report, error }) {
+function renderCard(docType, { report, error, missing }) {
   const card = el("section", { className: "card" });
+  if (missing && docType === "cookies") {
+    // Most sites cover cookies inside the privacy policy: no separate one is not an error.
+    card.append(el("h2", {}, DOC_LABELS[docType]), el("p", { className: "muted", textContent: "No separate cookie policy found." }));
+    return card;
+  }
   if (error) {
     card.append(el("h2", {}, DOC_LABELS[docType]), el("p", { className: "error", textContent: error }));
     return card;
@@ -259,7 +265,7 @@ async function checkApp(app, pageUrl, settings) {
   button.disabled = false;
 }
 
-const DOC_NAMES = { privacy: "privacy policy", terms: "terms of service" };
+const DOC_NAMES = { privacy: "privacy policy", terms: "terms of service", cookies: "cookie policy" };
 
 // The question box stays editable while an answer loads, so the card names what it answers.
 function renderAnswer({ answer, error }, asked) {
@@ -338,7 +344,7 @@ async function loadShared() {
 async function analyzeInExtension(site, settings, status) {
   const progress = {};
   return Promise.all(
-    DOC_TYPES.map((dt) =>
+    docTypesFor(settings).map((dt) =>
       analyzeDirect(site, dt, settings, {
         shared,
         loadPage,
@@ -359,11 +365,12 @@ async function analyze(site, settings) {
   const status = el("p", { className: "muted", textContent: "Analyzing… the first run for a site can take a minute." });
   docs.replaceChildren(status);
   try {
+    const types = docTypesFor(settings);
     const results =
       settings.mode === "direct"
         ? await analyzeInExtension(site, settings, status)
-        : await Promise.all(DOC_TYPES.map(async (dt, i) => fetchReport(await apiBase(), site, dt, i === 0, settings.flows)));
-    docs.replaceChildren(...results.map((r, i) => renderCard(DOC_TYPES[i], r)));
+        : await Promise.all(types.map(async (dt, i) => fetchReport(await apiBase(), site, dt, i === 0, settings.flows)));
+    docs.replaceChildren(...results.map((r, i) => renderCard(types[i], r)));
     renderTosdr(results[0].report?.tosdr);
   } catch (err) {
     docs.replaceChildren(el("p", { className: "error", textContent: `Analysis failed: ${err.message}` }));

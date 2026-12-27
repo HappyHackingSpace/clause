@@ -31,11 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   releases no longer support it.
 
 ### Added
+- The browser extension grades the cookie policy too, as a third card, and questions can ask it. A site with no
+  separate cookie policy gets a short note instead; **Grade the cookie policy too** in the options turns it off.
 - `--doc-type cookies` grades a site's cookie policy: seven categories (consent before tracking, withdrawing
   consent, third parties, lifetimes and more) and nine named clauses, such as "Treats browsing as consent"
   and "Fingerprints your device", each with the law it touches. The HTTP API, MCP server, `ask`, `compare`,
   `watch` and `history` take it too; `both` still means the privacy policy and terms. Open Terms Archive
-  copies are used as for the other types. The browser extension does not grade cookie policies yet.
+  copies are used as for the other types.
 - `clause find --type cookies` (or `all`) finds a site's cookie policy, in English and the other languages
   discovery reads; `GET /v1/find` takes the same types.
 - Discovery recognizes privacy and terms links in Czech, Polish, Dutch and Russian, in the CLI and the

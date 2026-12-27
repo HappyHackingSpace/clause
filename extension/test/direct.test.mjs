@@ -471,3 +471,52 @@ test("a long policy's extraction calls run a few at a time", async () => {
   assert.ok(most <= 3, `${most} extraction calls at once`);
   assert.equal(report.data_flows.status, "ok");
 });
+
+const COOKIES = "We use cookies, small files your browser stores, and process personal data with them. ".repeat(20);
+const RECIPE = "Chocolate chip cookies: butter, sugar, flour. Bake our cookies for 12 minutes. ".repeat(20);
+
+test("a cookie policy is found by name, and the bare word alone is skipped, as in discovery.py", async () => {
+  const found = await findDocument("https://e.com", "cookies", shared, site({
+    "https://e.com": page("https://e.com/", "Home", [
+      ["https://e.com/", "Cookie settings"],
+      ["https://e.com/cookies/settings", "Cookie settings"],
+      ["https://e.com/recipes/chocolate-chip-cookies", "Cookies"],
+      ["https://e.com/p/42", "Cookie Policy"],
+    ]),
+    "https://e.com/cookies/settings": page("https://e.com/cookies/settings", COOKIES),
+    "https://e.com/recipes/chocolate-chip-cookies": page("https://e.com/recipes/chocolate-chip-cookies", COOKIES),
+    "https://e.com/p/42": page("https://e.com/p/42", COOKIES),
+  }));
+  assert.equal(found.url, "https://e.com/p/42");
+  // Without the named link, a consent page or a recipe is no cookie policy.
+  const none = await findDocument("https://e.com", "cookies", shared, site({
+    "https://e.com": page("https://e.com/", "Home", [
+      ["https://e.com/cookies/settings", "Cookie settings"],
+      ["https://e.com/recipes/chocolate-chip-cookies", "Cookies"],
+    ]),
+    "https://e.com/cookies/settings": page("https://e.com/cookies/settings", COOKIES),
+    "https://e.com/recipes/chocolate-chip-cookies": page("https://e.com/recipes/chocolate-chip-cookies", COOKIES),
+  }));
+  assert.equal(none, null);
+});
+
+test("a guessed cookie path must read as the policy, as in discovery.py", async () => {
+  const home = { "https://e.com": page("https://e.com/", "Home") };
+  // booking.com sends "/cookies" to a hotel search; a bakery's /cookies is a recipe.
+  const search = await findDocument("https://e.com", "cookies", shared, site({
+    ...home,
+    "https://e.com/cookies": page("https://e.com/cookies", "Hotels in Oslo. ".repeat(80), [], "https://e.com/searchresults.html"),
+  }));
+  assert.equal(search, null);
+  const next = await findDocument("https://e.com", "cookies", shared, site({
+    ...home,
+    "https://e.com/cookies": page("https://e.com/cookies", RECIPE),
+    "https://e.com/cookie-policy": page("https://e.com/cookie-policy", COOKIES),
+  }));
+  assert.equal(next.url, "https://e.com/cookie-policy");
+});
+
+test("a missing document is marked, so the popup can say there is no separate cookie policy", async () => {
+  const result = await analyzeDirect("https://e.com", "cookies", settings, { shared, loadPage: site({}) });
+  assert.equal(result.missing, true);
+});

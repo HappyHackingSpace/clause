@@ -4,7 +4,12 @@ export const DEFAULT_API = "http://127.0.0.1:8000";
 // The API refuses requests without it, so other web pages cannot trigger analyses.
 export const CLIENT_HEADERS = { "X-Clause-Client": "extension" };
 export const DOC_TYPES = ["privacy", "terms"];
-export const DOC_LABELS = { privacy: "Privacy policy", terms: "Terms of service" };
+export const DOC_LABELS = { privacy: "Privacy policy", terms: "Terms of service", cookies: "Cookie policy" };
+
+/** The documents "Analyze this site" grades: the cookie policy too unless the settings turn it off. */
+export function docTypesFor(settings) {
+  return settings?.cookies === false ? DOC_TYPES : [...DOC_TYPES, "cookies"];
+}
 
 /** Origin of an http(s) page, or null for browser-internal pages (chrome://, about:, file:). */
 export function siteFromUrl(url) {

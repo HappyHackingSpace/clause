@@ -32,8 +32,7 @@ def _defaults(fn: Any, *names: str) -> dict[str, Any]:
     return {name: params[name].default for name in names}
 
 
-# The extension grades these two; cookie policies are CLI, library and API only for now.
-TYPES = discovery.BOTH_TYPES
+TYPES = discovery.DOC_TYPES
 
 
 def build_shared() -> dict[str, Any]:
@@ -107,10 +106,14 @@ def build_shared() -> dict[str, Any]:
                 "legal_folders": list(discovery._LEGAL_FOLDERS),
                 "locale_segment": discovery._LOCALE_SEGMENT.pattern,
                 "archive_segment": discovery._ARCHIVE_SEGMENT.pattern,
+                "doc_type": dt,
+                "needs_name": profile.needs_name,
             }
             for dt, profile in discovery.PROFILES.items()
             if dt in TYPES
         },
+        "both_types": list(discovery.BOTH_TYPES),
+        "policy_words": discovery._POLICY_WORDS.pattern,
     }
 
 
@@ -284,7 +287,25 @@ CANDIDATES = {
         ("https://www.example.org/privacy", "privacy and terms"),
         ("https://www.example.org/legal/ssa", "product terms"),
     ],
+    "cookies": [
+        ("https://www.example.org/p/42", "cookie policy"),
+        ("https://www.example.org/legal/cookies", "cookies"),
+        ("https://www.example.org/tr/cerez-politikasi", "çerez politikası"),
+        ("https://www.example.org/privacy", "privacy & cookies"),
+        ("https://www.example.org/legal", "legal"),
+    ],
 }
+
+# Links a cookie policy search must skip (a consent dialog, a recipe) or keep.
+COOKIE_LINKS = [
+    ("https://www.example.org/", "cookie settings"),
+    ("https://www.example.org/cookies/settings", "cookie settings"),
+    ("https://www.example.org/recipes/chocolate-chip-cookies", "cookies"),
+    ("https://www.example.org/legal/cookies", "cookies"),
+    ("https://www.example.org/p/42", "cookie policy"),
+    ("https://www.example.org/de/cookie-richtlinie", "cookie-richtlinie"),
+    ("https://www.example.org/privacy", "privacy policy"),
+]
 
 
 # Abbreviations name the document only as a whole segment (ebay.de's "AGB-Polyester" listing).
@@ -645,6 +666,24 @@ def build_golden() -> dict[str, Any]:
             dt: [list(c) for c in cands] for dt, cands in CANDIDATES.items()
         },
         "untracked": [[u, discovery._without_tracking(u)] for u in TRACKED_URLS],
+        "collected": {
+            dt: {
+                "links": [list(c) for c in COOKIE_LINKS],
+                "kept": sorted(
+                    u
+                    for u, _ in discovery._collect_link_candidates(
+                        "".join(f'<a href="{u}">{t}</a>' for u, t in COOKIE_LINKS),
+                        "https://www.example.org/",
+                        profile=discovery.PROFILES[dt],
+                    )
+                ),
+            }
+            for dt in TYPES
+        },
+        "document_url": {
+            dt: [[u, discovery._is_document_url(u, discovery.PROFILES[dt])] for u, _ in COOKIE_LINKS + CANDIDATES[dt]]
+            for dt in TYPES
+        },
         "names_document": {
             dt: [[u, discovery._names_document(u, profile)] for u in NAMED_URLS]
             for dt, profile in discovery.PROFILES.items()

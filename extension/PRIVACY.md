@@ -18,7 +18,7 @@ Everything goes to the address you set in the options, and nowhere else.
   request body, so it does not appear in the server's request log. On an App Store or Google Play app
   page, the page's address goes to the server instead, which reads the app's store label and the privacy
   policy the store links to.
-- **Direct mode**: the extension fetches the site's public privacy policy and terms pages itself,
+- **Direct mode**: the extension fetches the site's public privacy policy, terms and cookie policy pages itself,
   without cookies, and sends their text, with the analysis instructions and a question you ask, to the
   model endpoint you set (for example OpenAI, or Ollama on your own computer), together with your API key
   for it.
