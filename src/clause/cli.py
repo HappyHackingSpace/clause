@@ -22,7 +22,7 @@ import click
 from clause.analysis import SOURCES, analyze
 from clause.cache import AnalysisCache
 from clause.disclosures import CHECKLISTS, DEFAULT_LAWS, normalize_laws
-from clause.discovery import DOC_TYPES
+from clause.discovery import BOTH_TYPES, DOC_TYPES
 from clause.htmlreport import render_html
 from clause.models import AnalyzerError
 from clause.prompts import normalize_language
@@ -40,7 +40,7 @@ def _language_option(ctx: click.Context, param: click.Parameter, value: str | No
 @click.command()
 @click.argument("url", required=False)
 @click.option("--url", "url_option", default=None, hidden=True, help="Site or policy URL to analyze (legacy spelling; prefer the positional argument).")
-@click.option("--doc-type", type=click.Choice([*DOC_TYPES, "both"]), default="privacy", help="Document to analyze: privacy policy, terms of service, or both.")
+@click.option("--doc-type", type=click.Choice([*DOC_TYPES, "both"]), default="privacy", help="Document to analyze: privacy policy, terms of service, both of them, or the cookie policy.")
 @click.option("--model", default=lambda: os.getenv("OPENAI_MODEL", "gpt-4o"), help="LLM model name.")
 @click.option("--chunk-size", default=10000, type=int, help="Character-based chunk size.")
 @click.option("--chunk-overlap", default=350, type=int, help="Overlap between chunks.")
@@ -94,7 +94,7 @@ def main(
     json_output: bool,
     html_path: str | None,
 ) -> None:
-    """Grade a site's privacy policy or terms of service.
+    """Grade a site's privacy policy, terms of service or cookie policy.
 
     URL is the site homepage or a direct privacy policy / terms URL.
     """
@@ -103,7 +103,7 @@ def main(
         # stderr, so the prompt never mixes into JSON on stdout
         url = click.prompt("Enter a site (or policy) URL", err=True)
 
-    doc_types = list(DOC_TYPES) if doc_type == "both" else [doc_type]
+    doc_types = list(BOTH_TYPES) if doc_type == "both" else [doc_type]
 
     def progress_for(dt: str) -> Any:
         label = "Privacy Policy" if dt == "privacy" else "Terms of Service"
@@ -181,7 +181,7 @@ def main(
         raise click.UsageError("--lang translates the findings, which only --report detailed or full and --html show.")
     if flows and report == "summary" and not html_path:
         raise click.UsageError("--flows adds data practices, which only --report detailed or full and --html show.")
-    if flows and doc_type == "terms":
+    if flows and doc_type not in ("privacy", "both"):
         raise click.UsageError("--flows reads privacy policies; use it with --doc-type privacy or both.")
     chosen_laws = normalize_laws([law for law in laws if law != "none"]) if laws else DEFAULT_LAWS
     results = {}
@@ -369,7 +369,7 @@ class _ClauseGroup(click.Group):
 @click.group(cls=_ClauseGroup, context_settings={"help_option_names": ["-h", "--help"]})
 @click.version_option(package_name="clause", prog_name="clause")
 def run() -> None:
-    """Clause: grade privacy policies and terms of service, quoting the text behind each finding.
+    """Clause: grade privacy policies, terms of service and cookie policies, quoting the text behind each finding.
 
     Run `clause <url>` to grade a site, or `clause <command> --help` for a command's options.
     """

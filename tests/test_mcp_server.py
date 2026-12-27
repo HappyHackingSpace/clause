@@ -66,7 +66,7 @@ def test_only_the_free_lookup_is_marked_read_only(server):
     assert tools["check_app_label"].annotations.read_only_hint is False
     assert tools["compare_app_labels"].annotations.read_only_hint is True
     assert tools["find_documents"].annotations.read_only_hint is True
-    assert tools["analyze_document"].input_schema["properties"]["doc_type"]["enum"] == ["privacy", "terms"]
+    assert tools["analyze_document"].input_schema["properties"]["doc_type"]["enum"] == ["privacy", "terms", "cookies"]
 
 
 def test_analyze_returns_the_report(server):

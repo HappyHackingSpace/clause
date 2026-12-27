@@ -2,7 +2,14 @@ from typing import Any
 
 from clause.grading import classify, letter_grade
 
-__all__ = ["SCORING_WEIGHTS", "TERMS_SCORING_WEIGHTS", "WEIGHTS_BY_DOC_TYPE", "aggregate_chunk_results", "is_score"]
+__all__ = [
+    "COOKIE_SCORING_WEIGHTS",
+    "SCORING_WEIGHTS",
+    "TERMS_SCORING_WEIGHTS",
+    "WEIGHTS_BY_DOC_TYPE",
+    "aggregate_chunk_results",
+    "is_score",
+]
 
 SCORING_WEIGHTS: dict[str, int] = {
     "lawful_basis_and_purpose": 12,
@@ -32,9 +39,22 @@ TERMS_SCORING_WEIGHTS: dict[str, int] = {
     "clarity_and_readability": 10,
 }
 
+# Consent and the means to withdraw it weigh most: they decide whether tracking happens
+# at all, and regulators' cookie decisions turn on them.
+COOKIE_SCORING_WEIGHTS: dict[str, int] = {
+    "technologies_listed": 14,
+    "purposes": 14,
+    "lifetimes": 12,
+    "third_parties_and_tracking": 16,
+    "consent_before_tracking": 18,
+    "withdrawal_and_controls": 16,
+    "clarity_and_updates": 10,
+}
+
 WEIGHTS_BY_DOC_TYPE: dict[str, dict[str, int]] = {
     "privacy": SCORING_WEIGHTS,
     "terms": TERMS_SCORING_WEIGHTS,
+    "cookies": COOKIE_SCORING_WEIGHTS,
 }
 
 

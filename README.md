@@ -52,7 +52,7 @@ clause github.com --doc-type both --html report.html   # one page to share
 | | |
 |---|---|
 | **Grade** | A to E on [ToS;DR's published rules](https://docs.tosdr.org/phoenix/how-are-classifications-calculated), so grades are comparable with theirs. Categories the text never mentions are left out, not counted against it. |
-| **Named clauses** | Privacy: selling data, ads targeting, AI training, data brokers, biometrics, precise location, keeping data forever, and the good ones (no sale, deletion, breach notice). Terms: forced arbitration, class-action waivers, changes without notice, termination without reason, broad content licenses, auto-renewal, no refunds, and more, covering all eight [CLAUDETTE](https://arxiv.org/abs/1805.01217) unfair-clause categories. |
+| **Named clauses** | Privacy: selling data, ads targeting, AI training, data brokers, biometrics, precise location, keeping data forever, and the good ones (no sale, deletion, breach notice). Terms: forced arbitration, class-action waivers, changes without notice, termination without reason, broad content licenses, auto-renewal, no refunds, and more, covering all eight [CLAUDETTE](https://arxiv.org/abs/1805.01217) unfair-clause categories. Cookie policies: browsing treated as consent, ad cookies, fingerprinting, opting out only in the browser, and whether you can reject them all or change your mind later. |
 | **Proof** | Every finding carries a verbatim quote, matched against the document. Invented or paraphrased quotes are dropped and counted, so you see how much the model made up. |
 | **Data practices** | `--flows` lists what the privacy policy says it collects, what for, and who receives it, by name when the policy names them, each with its sentence. The HTML report draws it as a flow diagram, data to purposes to recipients, with ad and data-sale flows in red, above a table of the quotes. |
 | **Laws** | Checklists for GDPR (14 items), CCPA/CPRA (15), and on request Brazil's LGPD and India's DPDP. |
@@ -73,7 +73,7 @@ clause github.com --doc-type both --html report.html   # one page to share
 
 | Command | What it does |
 | --- | --- |
-| `clause <site>` | Grade the privacy policy (`--doc-type terms` or `both`), as a summary, JSON (`--json`) or HTML (`--html`); `--lang Turkish` translates the findings, never the quotes |
+| `clause <site>` | Grade the privacy policy (`--doc-type terms`, `cookies` or `both`), as a summary, JSON (`--json`) or HTML (`--html`); `--lang Turkish` translates the findings, never the quotes |
 | `clause find <site>` | Show which documents discovery picks, without a model (`--type cookies` or `all`: the cookie policy too) |
 | `clause ask <site> "<question>"` | Answer from the document, with the quotes behind the answer |
 | `clause compare <site> <site> ...` | Line up several sites' grades and clauses (`--flows`: and who gets each kind of data) |
@@ -120,7 +120,7 @@ prompts and checks in the browser with your own endpoint.
 | Quotes checked against the document | Yes, unbacked findings are dropped | Human-curated | Not checked | No |
 | Published grading formula | Yes (ToS;DR's) | Yes | No | No |
 | Accuracy you can measure yourself | Yes, on LexGLUE UNFAIR-ToS, OPP-115 and PrivacyQA | Human-reviewed | No | No |
-| Privacy policies and terms | Both | Both | Mostly both | Privacy only |
+| Privacy policies, terms, cookie policies | All three | Privacy and terms | Mostly privacy and terms | Privacy only |
 | Data practices: what data, why, who gets it | Yes, each with its quote, drawn as a flow diagram | No | No | No |
 | Change tracking with clause-level alerts | Yes, only when the text itself changed (Atom feed, webhook) | Partial | No | Paid monitoring |
 | Regulation checklists | GDPR, CCPA/CPRA, LGPD, DPDP | No | No | Partial |

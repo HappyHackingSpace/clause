@@ -20,7 +20,7 @@ import requests
 
 from clause.analysis import analyze
 from clause.cache import AnalysisCache
-from clause.discovery import DOC_TYPES
+from clause.discovery import BOTH_TYPES, DOC_TYPES
 from clause.models import AnalyzerError
 from clause.parallel import map_bounded
 from clause.stores import label_lines, parse_store_url, store_label
@@ -277,7 +277,7 @@ def main(
         for line in Path(sites_file).read_text().splitlines()
         if (s := line.split("#", 1)[0].strip())
     ]
-    doc_types = list(DOC_TYPES) if doc_type == "both" else [doc_type]
+    doc_types = list(BOTH_TYPES) if doc_type == "both" else [doc_type]
     cache = AnalysisCache(cache_dir)
     entries, errors = watch_sites(
         sites, doc_types, model=model, cache=cache, include_minor=include_minor, jobs=jobs, flows=flows

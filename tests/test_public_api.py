@@ -164,7 +164,7 @@ def test_analyze_rejects_unknown_doc_type():
     import pytest
 
     with pytest.raises(ValueError):
-        clause.analyze("https://example.com", doc_type="cookies")
+        clause.analyze("https://example.com", doc_type="refunds")
 
 
 def test_analyze_verifies_evidence_against_chunk_text(monkeypatch):

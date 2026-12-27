@@ -38,6 +38,7 @@ from clause.tosdr import lookup_tosdr
 
 __all__ = ["CLIENT_HEADER", "app", "create_app", "main"]
 
+_BADGE_LABELS = {"privacy": "privacy policy", "terms": "terms", "cookies": "cookie policy"}
 _ERROR_STATUS = {"not_found": 404, "fetch_failed": 502, "no_chunks": 422, "no_valid_scores": 502, "reply_limit": 502}
 
 # Required on /v1 calls. A web page cannot add it to an <img> or form request, and a
@@ -80,7 +81,7 @@ class _RateLimiter:
 class AskRequest(BaseModel):
     url: str = Field(..., description="Site homepage or direct document URL")
     q: str = Field(..., min_length=1, max_length=500, description="The question, in plain words")
-    doc_type: Literal["privacy", "terms"] = "privacy"
+    doc_type: Literal["privacy", "terms", "cookies"] = "privacy"
 
 def create_app(
     cache: AnalysisCache | None = None,
@@ -118,11 +119,11 @@ def create_app(
     @app.get("/v1/badge.svg", response_class=Response)
     def badge_endpoint(
         url: str = Query(..., description="Site homepage, as analyzed before"),
-        doc_type: str = Query("privacy", pattern="^(privacy|terms)$"),
+        doc_type: str = Query("privacy", pattern="^(privacy|terms|cookies)$"),
     ) -> Response:
         # Read-only: no header check or rate limit needed, because a badge never starts an analysis.
         latest = cache.get_latest(url, doc_type)
-        svg = render_badge("privacy policy" if doc_type == "privacy" else "terms", (latest or {}).get("grade"))
+        svg = render_badge(_BADGE_LABELS[doc_type], (latest or {}).get("grade"))
         return Response(
             svg,
             media_type="image/svg+xml",
@@ -133,7 +134,7 @@ def create_app(
     def analyze_endpoint(
         request: Request,
         url: str = Query(..., description="Site homepage or direct document URL"),
-        doc_type: str = Query("privacy", pattern="^(privacy|terms)$"),
+        doc_type: str = Query("privacy", pattern="^(privacy|terms|cookies)$"),
         report: str = Query("summary", pattern="^(summary|detailed|full)$"),
         tosdr: bool = Query(False, description="Include the site's ToS;DR grade"),
         law: list[Literal["gdpr", "ccpa", "lgpd", "dpdp", "none"]] | None = Query(
@@ -244,7 +245,7 @@ def create_app(
     def history_endpoint(
         request: Request,
         url: str = Query(..., description="Site homepage or direct document URL"),
-        doc_type: str = Query("privacy", pattern="^(privacy|terms)$"),
+        doc_type: str = Query("privacy", pattern="^(privacy|terms|cookies)$"),
         since: str | None = Query(None, pattern=r"^\d{4}(-\d{2}(-\d{2})?)?$", description="YYYY, YYYY-MM or YYYY-MM-DD"),
         limit: int = Query(12, ge=2, le=50, description="Most captures to compare"),
         client_header: str | None = Header(None, alias=CLIENT_HEADER, description="Any value; blocks cross-site requests"),

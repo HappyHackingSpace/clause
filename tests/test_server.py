@@ -80,7 +80,7 @@ def test_non_public_urls_rejected(tmp_path, monkeypatch, url):
     assert calls == []
 
 
-@pytest.mark.parametrize("params", [{"url": "example.com", "doc_type": "cookies"}, {"url": "example.com", "report": "huge"}, {}])
+@pytest.mark.parametrize("params", [{"url": "example.com", "doc_type": "refunds"}, {"url": "example.com", "report": "huge"}, {}])
 def test_bad_parameters_are_422(tmp_path, monkeypatch, params):
     client, _ = _client(tmp_path, monkeypatch)
     assert client.get("/v1/analyze", params=params).status_code == 422
