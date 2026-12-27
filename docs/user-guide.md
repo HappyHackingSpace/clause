@@ -178,6 +178,9 @@ CLI flags that control analysis:
   Requests identify themselves as `clause (+https://github.com/HappyHackingSpace/clause)`.
   When the site's legal page only links its parent company's policy (Mailchimp's links Intuit's), that policy is
   used if it names the site. The browser extension stays on the site's own domain and does not do this.
+  A cookie policy the homepage does not link is looked for among the privacy policy's links before any path is
+  guessed (Spotify's privacy policy links it). Only links on the site's own domain count, since privacy policies also
+  link their partners' cookie policies.
 
 - **Direct policy URL**  
   If you already know the exact policy page, use `--no-discover` to skip discovery.

@@ -190,3 +190,121 @@ def test_a_cookie_url_given_directly_must_name_the_policy(monkeypatch, url, give
     monkeypatch.setattr(discovery, "_head_ok", lambda url, **kw: False)
     status = find.find_documents(url, ("cookies",))["documents"]["cookies"]["status"]
     assert (status == "given") is given
+
+
+def _site(monkeypatch, pages):
+    def get(url, **kw):
+        html = pages.get(url.rstrip("/"))
+        return (
+            None if html is None else SimpleNamespace(text=html, url=url, content=b"")
+        )
+
+    monkeypatch.setattr(discovery, "_http_get", get)
+    monkeypatch.setattr(discovery, "_response_text", lambda resp: resp.text)
+    monkeypatch.setattr(discovery, "_get_sitemaps_from_robots", lambda base: [])
+    monkeypatch.setattr(
+        discovery, "_head_ok", lambda url, **kw: url.rstrip("/") in pages
+    )
+
+
+# spotify.com: the homepage builds its links with JavaScript; its privacy policy links the cookie policy.
+PRIVACY_PAGE = (
+    '<a href="#cookies">Cookies</a><a href="/account/cookies">Cookie settings</a>'
+    '<a href="/legal/cookies-policy/">Cookie Policy</a>'
+)
+
+
+def test_the_privacy_policy_links_the_cookie_policy(monkeypatch):
+    _site(
+        monkeypatch,
+        {
+            "https://x.com": '<a href="/legal/privacy-policy/">Privacy Policy</a>',
+            "https://x.com/legal/privacy-policy": PRIVACY_PAGE + POLICY * 20,
+            "https://x.com/legal/cookies-policy": POLICY * 20,
+        },
+    )
+    found = find.find_documents("https://x.com/", ("cookies",))["documents"]["cookies"]
+    assert found == {"status": "found", "url": "https://x.com/legal/cookies-policy/"}
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        # A section of the privacy policy itself.
+        '<a href="#cookie-policy">Cookie Policy</a>',
+        # lemonde.fr's privacy policy lists its ad partners' policies.
+        '<a href="https://ads.example/fr/cookie-policy/">Cookie Policy</a>',
+    ],
+)
+def test_the_privacy_policy_links_no_cookie_policy_of_the_site(monkeypatch, link):
+    _site(
+        monkeypatch,
+        {
+            "https://x.com": '<a href="/privacy">Privacy Policy</a>',
+            "https://x.com/privacy": link + POLICY * 20,
+            "https://ads.example/fr/cookie-policy": POLICY * 20,
+        },
+    )
+    assert (
+        find.find_documents("https://x.com/", ("cookies",))["documents"]["cookies"][
+            "status"
+        ]
+        == "not_found"
+    )
+
+
+def test_a_linked_cookie_policy_must_load_as_another_page(monkeypatch):
+    """A dead link, or one that lands back on the privacy policy, leaves the common paths to try."""
+    privacy = '<a href="/old-cookie-policy">Cookie Policy</a><a href="/gone-cookie-policy">Cookie Policy</a>'
+    pages = {
+        "https://x.com": ("https://x.com/", '<a href="/privacy">Privacy Policy</a>'),
+        "https://x.com/privacy": (
+            "https://x.com/privacy?utm_source=legal",
+            privacy + POLICY * 20,
+        ),
+        "https://x.com/old-cookie-policy": (
+            "https://x.com/privacy?utm_source=legal#cookies",
+            POLICY * 20,
+        ),
+        "https://x.com/cookies": ("https://x.com/cookies", POLICY * 20),
+    }
+
+    def get(url, **kw):
+        if (hit := pages.get(url.rstrip("/"))) is None:
+            return None
+        return SimpleNamespace(text=hit[1], url=hit[0], content=b"")
+
+    monkeypatch.setattr(discovery, "_http_get", get)
+    monkeypatch.setattr(discovery, "_response_text", lambda resp: resp.text)
+    monkeypatch.setattr(discovery, "_get_sitemaps_from_robots", lambda base: [])
+    monkeypatch.setattr(
+        discovery, "_head_ok", lambda url, **kw: url.rstrip("/") in pages
+    )
+    monkeypatch.setattr(
+        discovery, "_light_verify", lambda url: url.rstrip("/") in pages
+    )
+    assert (
+        discovery.resolve_document_url("https://x.com/", "cookies")[0]
+        == "https://x.com/cookies"
+    )
+
+
+def test_a_partners_privacy_policy_lends_no_domain(monkeypatch):
+    """The homepage links only a partner's privacy policy: its cookie policy is the partner's."""
+    _site(
+        monkeypatch,
+        {
+            "https://x.com": '<a href="https://partner.example/privacy-policy">Privacy Policy</a>',
+            "https://partner.example/privacy-policy": (
+                '<a href="https://partner.example/cookie-policy">Cookie Policy</a>'
+                + POLICY * 20
+            ),
+            "https://partner.example/cookie-policy": POLICY * 20,
+        },
+    )
+    assert (
+        find.find_documents("https://x.com/", ("cookies",))["documents"]["cookies"][
+            "status"
+        ]
+        == "not_found"
+    )
