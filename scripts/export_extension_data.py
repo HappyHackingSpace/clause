@@ -105,6 +105,7 @@ def build_shared() -> dict[str, Any]:
                 "archive_segment": discovery._ARCHIVE_SEGMENT.pattern,
             }
             for dt, profile in discovery.PROFILES.items()
+            if dt in discovery.DOC_TYPES
         },
     }
 
@@ -643,6 +644,7 @@ def build_golden() -> dict[str, Any]:
         "names_document": {
             dt: [[u, discovery._names_document(u, profile)] for u in NAMED_URLS]
             for dt, profile in discovery.PROFILES.items()
+            if dt in discovery.DOC_TYPES
         },
     }
 

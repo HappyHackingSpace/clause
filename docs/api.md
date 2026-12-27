@@ -783,11 +783,18 @@ a site points to. It uses no model, so it needs no API key:
 ```bash
 uv run clause find github.com linkedin.com
 uv run clause find duckduckgo.com --type terms --json
+uv run clause find bbc.co.uk --type all
 ```
+
+`--type cookies` looks for the cookie policy instead, and `all` for all three. Many sites cover cookies
+inside the privacy policy, so `not_found` is a common answer. A cookie link counts only when it names
+the policy ("Cookie Policy", "Çerez Politikası") or its path is the word ("/cookies"): a consent
+dialog's "Cookie settings" link is not one. Clause finds cookie policies but does not grade them yet.
 
 Each document has a `status`: `found` (discovered from the site), `given` (the URL already is that
 document) or `not_found` (`url` is then `null`). Several sites give a JSON list. Library:
-`clause.find.find_documents(url, doc_types=("privacy", "terms"))`.
+`clause.find.find_documents(url, doc_types=("privacy", "terms"))`; `clause.FINDABLE_TYPES` lists the types it
+accepts, `clause.DOC_TYPES` the ones `analyze` grades.
 
 ## Asking a question
 
@@ -913,7 +920,7 @@ uv run clause serve            # http://127.0.0.1:8000, interactive docs at /doc
   `check=true` adds `policy` and `mismatches` as `--check` does and counts toward the rate limit for
   analyses; the developer chooses the policy link, so a non-public one is not fetched and comes back as
   `policy: {"status": "error", "reason": "url_not_allowed"}`.
-- `GET /v1/find?url=…&doc_type=both|privacy|terms`: the [`clause find`](#finding-a-sites-documents)
+- `GET /v1/find?url=…&doc_type=both|all|privacy|terms|cookies`: the [`clause find`](#finding-a-sites-documents)
   report, with the same header and address guard. No model runs, so it counts only toward the general
   request limit.
 

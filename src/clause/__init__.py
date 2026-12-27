@@ -18,7 +18,7 @@ from clause.analysis import (
     split_text_into_chunks,
 )
 from clause.cache import AnalysisCache, content_hash
-from clause.discovery import DOC_TYPES, resolve_document_url, resolve_privacy_url
+from clause.discovery import DOC_TYPES, FINDABLE_TYPES, resolve_document_url, resolve_privacy_url
 from clause.fetching import fetch_content_with_selenium, fetch_policy_text
 from clause.models import (
     AnalysisError,
@@ -47,6 +47,7 @@ __all__ = [
     "FetchError",
     "AnalysisError",
     "DOC_TYPES",
+    "FINDABLE_TYPES",
     "resolve_document_url",
     "resolve_privacy_url",
     "lookup_tosdr",
