@@ -54,7 +54,7 @@ def test_unknown_doc_type_rejected():
     with pytest.raises(ValueError):
         resolve_document_url("https://example.com", "refunds")
     with pytest.raises(ValueError):
-        build_user_prompt("x", doc_type="cookies")
+        build_user_prompt("x", doc_type="refunds")
 
 
 def test_terms_prompt_lists_every_category():

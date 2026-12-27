@@ -27,7 +27,8 @@ __all__ = ["COLLECTIONS", "TERMS_TYPES", "find_ota_document", "markdown_to_text"
 # the largest general one (about 390 services), pga covers the big platforms (X, YouTube),
 # genai-contrib the AI assistants.
 COLLECTIONS = ("contrib", "pga", "genai-contrib")
-TERMS_TYPES = {"privacy": "Privacy Policy", "terms": "Terms of Service"}
+# Open Terms Archive files cookie policies as "Trackers Policy" ("Cookies Policy" is its alias).
+TERMS_TYPES = {"privacy": "Privacy Policy", "terms": "Terms of Service", "cookies": "Trackers Policy"}
 ATTRIBUTION = "Open Terms Archive, Open Data Commons Attribution License (ODC-By 1.0)"
 
 _DECLARATIONS = "https://codeload.github.com/OpenTermsArchive/{c}-declarations/tar.gz/refs/heads/main"

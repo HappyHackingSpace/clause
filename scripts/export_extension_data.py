@@ -32,17 +32,21 @@ def _defaults(fn: Any, *names: str) -> dict[str, Any]:
     return {name: params[name].default for name in names}
 
 
+# The extension grades these two; cookie policies are CLI, library and API only for now.
+TYPES = discovery.BOTH_TYPES
+
+
 def build_shared() -> dict[str, Any]:
     return {
         "_generated_by": "scripts/export_extension_data.py; do not edit by hand",
         "system_prompt": prompts.SYSTEM_SCORER,
-        "prompts": {dt: prompts.build_user_prompt("{chunk}", doc_type=dt) for dt in prompts._TEMPLATES},
-        "echo_rubrics": {dt: prompts.echo_rubric(dt) for dt in prompts._TEMPLATES},
+        "prompts": {dt: prompts.build_user_prompt("{chunk}", doc_type=dt) for dt in TYPES},
+        "echo_rubrics": {dt: prompts.echo_rubric(dt) for dt in TYPES},
         "prompt_max_len": _defaults(prompts.build_user_prompt, "max_len")["max_len"],
-        "weights": WEIGHTS_BY_DOC_TYPE,
+        "weights": {dt: WEIGHTS_BY_DOC_TYPE[dt] for dt in TYPES},
         "red_flags": {
-            dt: [[text, list(cats)] for text, cats in flags]
-            for dt, flags in prompts.RED_FLAGS.items()
+            dt: [[text, list(cats)] for text, cats in prompts.RED_FLAGS[dt]]
+            for dt in TYPES
         },
         "checklists": {
             law: {"name": name, "items": {k: list(v) for k, v in items.items()}, "field": field, "coverage_field": cov}
@@ -50,8 +54,8 @@ def build_shared() -> dict[str, Any]:
             for law, (name, items, field, cov) in CHECKLISTS.items()
             if law in DEFAULT_LAWS
         },
-        "clauses": {dt: {key: list(v) for key, v in c.items()} for dt, c in CLAUSES.items()},
-        "clause_law": CLAUSE_LAW,
+        "clauses": {dt: {key: list(v) for key, v in CLAUSES[dt].items()} for dt in TYPES},
+        "clause_law": {dt: CLAUSE_LAW[dt] for dt in TYPES},
         "clause_denials": {"verbs": DENIAL_VERBS, "negated": NEGATED_PREFIX, "parts": SENTENCE_PARTS},
         "polarities": list(POLARITIES),
         "grade_thresholds": {
@@ -105,7 +109,7 @@ def build_shared() -> dict[str, Any]:
                 "archive_segment": discovery._ARCHIVE_SEGMENT.pattern,
             }
             for dt, profile in discovery.PROFILES.items()
-            if dt in discovery.DOC_TYPES
+            if dt in TYPES
         },
     }
 
@@ -644,7 +648,7 @@ def build_golden() -> dict[str, Any]:
         "names_document": {
             dt: [[u, discovery._names_document(u, profile)] for u in NAMED_URLS]
             for dt, profile in discovery.PROFILES.items()
-            if dt in discovery.DOC_TYPES
+            if dt in TYPES
         },
     }
 

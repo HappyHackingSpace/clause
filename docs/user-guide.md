@@ -107,8 +107,8 @@ You can configure the model and environment via variables or flags.
 
 CLI flags that control analysis:
 
-- `--doc-type {privacy|terms|both}`  
-  Analyze the privacy policy (default), the terms of service, or both.
+- `--doc-type {privacy|terms|cookies|both}`  
+  Analyze the privacy policy (default), the terms of service, both of them, or the cookie policy.
 
 - `--model TEXT`  
   Override the OpenAI model for this run.

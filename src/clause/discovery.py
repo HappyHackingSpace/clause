@@ -308,17 +308,13 @@ PROFILES: dict[str, DocumentProfile] = {
         needs_name=True,
     ),
 }
-# The types discovery can find; analysis has a rubric for DOC_TYPES only.
-FINDABLE_TYPES: tuple[str, ...] = tuple(PROFILES)
-DOC_TYPES: tuple[str, ...] = ("privacy", "terms")
+DOC_TYPES: tuple[str, ...] = tuple(PROFILES)
+# What "both" means. They are also the pair that sites link side by side and that discovery
+# must tell apart; a cookie policy is often part of the privacy policy, so a label that names
+# cookies is no sign of the wrong document.
+BOTH_TYPES: tuple[str, ...] = ("privacy", "terms")
 
 _PRIVACY = PROFILES["privacy"]
-
-
-def require_doc_type(doc_type: str) -> None:
-    """Raise ValueError unless ``doc_type`` is one analysis has a rubric for."""
-    if doc_type not in DOC_TYPES:
-        raise ValueError(f"unknown doc_type {doc_type!r}; expected one of {DOC_TYPES}")
 
 
 def get_profile(doc_type: str) -> DocumentProfile:
@@ -326,7 +322,7 @@ def get_profile(doc_type: str) -> DocumentProfile:
     try:
         return PROFILES[doc_type]
     except KeyError:
-        raise ValueError(f"unknown doc_type {doc_type!r}; expected one of {FINDABLE_TYPES}") from None
+        raise ValueError(f"unknown doc_type {doc_type!r}; expected one of {DOC_TYPES}") from None
 
 
 # Priority/discovery configurations
@@ -769,7 +765,7 @@ def _home_tiebreak(url: str, profile: DocumentProfile) -> tuple[bool, bool, bool
     before "/legal/terms/". A hub's links keep page order instead (see _past_hub).
     """
     names_this = _names_document(url, profile)
-    other = not names_this and any(_names_document(url, PROFILES[t]) for t in DOC_TYPES if t != profile.doc_type)
+    other = not names_this and any(_names_document(url, PROFILES[t]) for t in BOTH_TYPES if t != profile.doc_type)
     return other, not names_this, "#" in url, len(_SLUG_WORD.findall(urlsplit(url).path))
 
 
@@ -930,8 +926,8 @@ def _past_hub(url: str, anchor_text: str, profile: DocumentProfile, site: str) -
     """
     score = _score_candidate(url, anchor_text, profile, site)
     bare = _get_url_priority(profile.doc_type, profile)
-    # Only the analyzed types: a "Privacy & Cookie Policy" label still names the privacy policy.
-    others = [PROFILES[t] for t in DOC_TYPES if t != profile.doc_type]
+    # A "Privacy & Cookie Policy" label still names the privacy policy (see BOTH_TYPES).
+    others = [PROFILES[t] for t in BOTH_TYPES if t != profile.doc_type]
     # An exact label ("Privacy Policy") is strong evidence however generic the URL is; a label
     # that names both documents is not (whatsapp.com's "/legal/" hub, "Terms & Privacy Policy").
     label = anchor_text.lower()

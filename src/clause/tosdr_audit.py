@@ -19,7 +19,7 @@ from bs4 import BeautifulSoup
 
 from clause.analysis import analyze
 from clause.cache import AnalysisCache
-from clause.discovery import DOC_TYPES
+from clause.discovery import BOTH_TYPES
 from clause.evidence import _MIN_FRAGMENT, is_verbatim, normalize
 from clause.fetching import fetch_policy_text
 from clause.models import AnalyzerError
@@ -226,7 +226,7 @@ def main(site: str, as_csv: bool, suggest: bool) -> None:
     if suggest:
         reports, errors = {}, {}
         with AnalysisCache() as cache:
-            for doc_type in DOC_TYPES:
+            for doc_type in BOTH_TYPES:
                 try:
                     reports[doc_type] = analyze(site, doc_type=doc_type, fetch_method="http", cache=cache).to_dict(
                         report="detailed"

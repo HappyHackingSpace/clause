@@ -11,8 +11,8 @@ from typing import Any
 import click
 
 from clause.discovery import (
+    BOTH_TYPES,
     DOC_TYPES,
-    FINDABLE_TYPES,
     _is_document_url,
     get_profile,
     resolve_document_url,
@@ -26,10 +26,10 @@ _SITE_JOBS = 4
 
 def doc_types_for(choice: str) -> tuple[str, ...]:
     """The document types a ``--type`` choice names: "both" is privacy and terms, "all" every type."""
-    return {"both": DOC_TYPES, "all": FINDABLE_TYPES}.get(choice, (choice,))
+    return {"both": BOTH_TYPES, "all": DOC_TYPES}.get(choice, (choice,))
 
 
-def find_documents(url: str, doc_types: tuple[str, ...] = DOC_TYPES) -> dict[str, Any]:
+def find_documents(url: str, doc_types: tuple[str, ...] = BOTH_TYPES) -> dict[str, Any]:
     """The document URL discovery picks for each type, with how it was found.
 
     ``status`` is "found" (discovered from the site), "given" (``url`` already is that
@@ -61,7 +61,7 @@ def _normalize(url: str) -> str:
 @click.option(
     "--type",
     "doc_type",
-    type=click.Choice([*FINDABLE_TYPES, "both", "all"]),
+    type=click.Choice([*DOC_TYPES, "both", "all"]),
     default="both",
     show_default=True,
     help="Which document to look for: both is privacy and terms, all adds the cookie policy.",

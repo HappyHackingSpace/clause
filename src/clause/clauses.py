@@ -56,6 +56,17 @@ CLAUSES: Final[dict[str, dict[str, tuple[str, str, str]]]] = {
         "agreement_by_use": ("neutral", "Using the service means agreeing", "simply accessing or using the service counts as accepting the terms"),
         "bans_ad_blockers": ("bad", "Bans ad blockers", "users may not use ad blockers or other tools that block or hide ads"),
     },
+    "cookies": {
+        "consent_by_browsing": ("bad", "Treats browsing as consent", "continuing to browse or use the site counts as consent to non-essential cookies"),
+        "advertising_cookies": ("bad", "Uses cookies for ads", "cookies or similar technologies are used for targeted advertising or cross-site tracking, by the site or by third parties"),
+        "uses_fingerprinting": ("bad", "Fingerprints your device", "device fingerprinting or similar techniques identify the device without cookies"),
+        "browser_settings_only": ("bad", "Opt out only in your browser", "the only way to refuse or remove cookies is the browser's settings or deleting cookies"),
+        "long_lived_cookies": ("neutral", "Keeps some cookies over a year", "some cookies last longer than one year"),
+        "rejects_all": ("good", "Lets you reject all extra cookies", "users can reject all non-essential cookies at once"),
+        "change_choices_anytime": ("good", "Lets you change your choices", "users can change or withdraw cookie consent at any time through a settings tool or link"),
+        "honors_gpc": ("good", "Honors Global Privacy Control", "Global Privacy Control or a similar browser signal is honored as an opt-out"),
+        "lists_each_cookie": ("good", "Lists each cookie", "the policy lists individual cookies with their name, purpose, and lifetime"),
+    },
 }
 
 
@@ -84,6 +95,14 @@ CLAUSE_LAW: Final[dict[str, dict[str, str]]] = {
         "limits_liability": _UNFAIR_TERMS.format("b"),
         "distant_court": _UNFAIR_TERMS.format("q"),
     },
+    "cookies": {
+        "consent_by_browsing": "GDPR Art. 4(11), recital 32 (inactivity is not consent)",
+        "advertising_cookies": "ePrivacy Directive Art. 5(3) (consent for non-essential cookies)",
+        "uses_fingerprinting": "ePrivacy Directive Art. 5(3) (any storage on or reading from the device)",
+        "browser_settings_only": "GDPR Art. 7(3) (withdrawing consent as easy as giving it)",
+        "change_choices_anytime": "GDPR Art. 7(3) (right to withdraw consent)",
+        "honors_gpc": "CCPA regulations, 11 CCR § 7025 (opt-out preference signals)",
+    },
 }
 
 
@@ -108,6 +127,9 @@ DENIAL_VERBS: Final[dict[str, str]] = {
     "collects_biometric_data": "collect|collects|collected|use|uses|used|process|processes|processed|store|stores|stored",
     "collects_precise_location": "collect|collects|collected|use|uses|used|track|tracks|tracked|access|accesses|accessed",
     "requires_id_or_face_scan": "ask|asks|asked|require|requires|required|request|requests|requested|collect|collects|collected",
+    "advertising_cookies": "use|uses|used|set|sets|place|places|placed|allow|allows|allowed",
+    "uses_fingerprinting": "use|uses|used|employ|employs|employed|fingerprint|fingerprints|fingerprinted",
+    "consent_by_browsing": "consent|consents|agree|agrees|accept|accepts|mean|means",
 }
 # A negation, then up to four words ("do not and will not", "never knowingly"), then the verb.
 # Plain ASCII classes and flags both languages share, so the extension's copy matches the same text.

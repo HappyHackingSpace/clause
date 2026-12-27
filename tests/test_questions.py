@@ -126,7 +126,7 @@ def test_bad_input_fails_before_any_network_call(monkeypatch):
         questions.ask(
             "https://example.com",
             "Do they sell my data?",
-            doc_type="cookies",
+            doc_type="refunds",
             model="m",
         )
     with pytest.raises(ValueError):

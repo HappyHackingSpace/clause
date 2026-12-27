@@ -18,7 +18,7 @@ from clause.analysis import (
     split_text_into_chunks,
 )
 from clause.cache import AnalysisCache, content_hash
-from clause.discovery import DOC_TYPES, FINDABLE_TYPES, resolve_document_url, resolve_privacy_url
+from clause.discovery import BOTH_TYPES, DOC_TYPES, resolve_document_url, resolve_privacy_url
 from clause.fetching import fetch_content_with_selenium, fetch_policy_text
 from clause.models import (
     AnalysisError,
@@ -32,6 +32,7 @@ from clause.tosdr import lookup_tosdr
 from clause.scoring import (
     SCORING_WEIGHTS,
     TERMS_SCORING_WEIGHTS,
+    COOKIE_SCORING_WEIGHTS,
     aggregate_chunk_results,
 )
 
@@ -47,7 +48,7 @@ __all__ = [
     "FetchError",
     "AnalysisError",
     "DOC_TYPES",
-    "FINDABLE_TYPES",
+    "BOTH_TYPES",
     "resolve_document_url",
     "resolve_privacy_url",
     "lookup_tosdr",
@@ -59,6 +60,7 @@ __all__ = [
     "aggregate_chunk_results",
     "SCORING_WEIGHTS",
     "TERMS_SCORING_WEIGHTS",
+    "COOKIE_SCORING_WEIGHTS",
     "SYSTEM_SCORER",
     "build_user_prompt",
     "__version__",

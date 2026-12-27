@@ -17,7 +17,7 @@ import click
 
 from clause import analysis
 from clause.cache import AnalysisCache
-from clause.discovery import DOC_TYPES, require_doc_type
+from clause.discovery import DOC_TYPES, get_profile
 from clause.evidence import _normalized_source, is_verbatim, normalize
 from clause.models import AnalysisError, AnalyzerError
 from clause.prompts import defang_excerpt
@@ -290,7 +290,7 @@ def ask(
         FetchError: If the document could not be found or fetched.
         AnalysisError: ``reply_limit`` if the model's reply hit ``CLAUSE_MAX_REPLY_TOKENS``.
     """
-    require_doc_type(doc_type)
+    get_profile(doc_type)
     question = question.strip()
     if not question:
         raise ValueError("question is empty")

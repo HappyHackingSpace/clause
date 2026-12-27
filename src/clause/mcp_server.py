@@ -32,7 +32,7 @@ from clause.tosdr import lookup_tosdr
 __all__ = ["create_server", "main"]
 
 INSTRUCTIONS = """\
-Grades a website's privacy policy or terms of service and lists named clauses (for
+Grades a website's privacy policy, terms of service or cookie policy and lists named clauses (for
 example "Trains AI on your content" or "Forces arbitration"). Every quote in a report
 was checked against the document text; scores and grades are a language model's
 judgment, not legal advice. Cite quotes when telling the user what a document says.
@@ -77,18 +77,19 @@ def create_server(cache: AnalysisCache | None = None, *, public_only: bool = Tru
     @server.tool(annotations=spends_tokens)
     def analyze_document(
         url: str,
-        doc_type: Literal["privacy", "terms"] = "privacy",
+        doc_type: Literal["privacy", "terms", "cookies"] = "privacy",
         report: Literal["summary", "detailed"] = "detailed",
         source: Literal["site", "ota", "auto"] = "site",
         laws: list[Literal["gdpr", "ccpa", "lgpd", "dpdp"]] | None = None,
         language: str | None = None,
         flows: bool = False,
     ) -> dict[str, Any]:
-        """Grade a site's privacy policy or terms of service.
+        """Grade a site's privacy policy, terms of service or cookie policy.
 
         Args:
             url: Site homepage (the document is found automatically) or a direct document URL.
-            doc_type: "privacy" for the privacy policy, "terms" for the terms of service.
+            doc_type: "privacy" for the privacy policy, "terms" for the terms of service,
+                "cookies" for the cookie policy.
             report: "detailed" adds category scores, rationales, quotes, and clauses with quotes.
             source: "site" reads the live page; "ota" reads Open Terms Archive; "auto" tries OTA first.
             laws: Privacy notice checklists to report: "gdpr", "ccpa" (the default pair) "lgpd" (Brazil) and "dpdp" (India).
@@ -125,7 +126,7 @@ def create_server(cache: AnalysisCache | None = None, *, public_only: bool = Tru
     def ask_document(
         url: str,
         question: str,
-        doc_type: Literal["privacy", "terms"] = "privacy",
+        doc_type: Literal["privacy", "terms", "cookies"] = "privacy",
         source: Literal["site", "ota", "auto"] = "site",
     ) -> dict[str, Any]:
         """Answer a question from a site's privacy policy or terms, such as "Do they sell my data?".
@@ -136,7 +137,8 @@ def create_server(cache: AnalysisCache | None = None, *, public_only: bool = Tru
         Args:
             url: Site homepage (the document is found automatically) or a direct document URL.
             question: The question, in plain words.
-            doc_type: "privacy" for the privacy policy, "terms" for the terms of service.
+            doc_type: "privacy" for the privacy policy, "terms" for the terms of service,
+                "cookies" for the cookie policy.
             source: "site" reads the live page; "ota" reads Open Terms Archive; "auto" tries OTA first.
         """
         url = _checked(url)
@@ -150,7 +152,7 @@ def create_server(cache: AnalysisCache | None = None, *, public_only: bool = Tru
     @server.tool(name="document_history", annotations=lookup_only)
     def document_history_tool(
         url: str,
-        doc_type: Literal["privacy", "terms"] = "privacy",
+        doc_type: Literal["privacy", "terms", "cookies"] = "privacy",
         since: str | None = None,
         limit: int = 12,
     ) -> dict[str, Any]:
@@ -162,7 +164,8 @@ def create_server(cache: AnalysisCache | None = None, *, public_only: bool = Tru
 
         Args:
             url: Site homepage (the document is found automatically) or a direct document URL.
-            doc_type: "privacy" for the privacy policy, "terms" for the terms of service.
+            doc_type: "privacy" for the privacy policy, "terms" for the terms of service,
+                "cookies" for the cookie policy.
             since: Only captures from this date on: YYYY, YYYY-MM or YYYY-MM-DD.
             limit: Most captures to compare (2 to 50), spread evenly over the period.
         """

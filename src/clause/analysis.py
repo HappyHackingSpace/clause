@@ -18,7 +18,7 @@ from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wai
 
 from clause.cache import AnalysisCache, content_hash
 from clause.changes import diff_texts
-from clause.discovery import require_doc_type, resolve_document_url
+from clause.discovery import get_profile, resolve_document_url
 from clause.clauses import CLAUSES, aggregate_clauses, drop_denials
 from clause.disclosures import DEFAULT_LAWS, aggregate_disclosures, normalize_laws
 from clause.gpc import check_gpc
@@ -509,7 +509,7 @@ def analyze(
         if on_progress is not None:
             on_progress(event, payload)
 
-    require_doc_type(doc_type)  # fail fast, before any network call
+    get_profile(doc_type)  # fail fast on an unknown doc_type, before any network call
     laws = normalize_laws(laws)
     language = normalize_language(language)
     if doc_type != "privacy":

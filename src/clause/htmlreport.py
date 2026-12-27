@@ -15,7 +15,7 @@ from clause.flows import DATA, PURPOSES, RECIPIENTS
 
 __all__ = ["quote_link", "render_compare_html", "render_html"]
 
-DOC_LABELS = {"privacy": "Privacy policy", "terms": "Terms of service"}
+DOC_LABELS = {"privacy": "Privacy policy", "terms": "Terms of service", "cookies": "Cookie policy"}
 POLARITY_SIGNS = {"good": "+", "neutral": "·", "bad": "−", "blocker": "!"}
 
 # Text fragments match whole words; start and end anchors survive small differences

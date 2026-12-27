@@ -409,7 +409,10 @@
    "buys_data_from_third_parties": "buy|buys|bought|purchase|purchases|purchased|obtain|obtains|obtained|receive|receives|received|collect|collects|collected",
    "collects_biometric_data": "collect|collects|collected|use|uses|used|process|processes|processed|store|stores|stored",
    "collects_precise_location": "collect|collects|collected|use|uses|used|track|tracks|tracked|access|accesses|accessed",
-   "requires_id_or_face_scan": "ask|asks|asked|require|requires|required|request|requests|requested|collect|collects|collected"
+   "requires_id_or_face_scan": "ask|asks|asked|require|requires|required|request|requests|requested|collect|collects|collected",
+   "advertising_cookies": "use|uses|used|set|sets|place|places|placed|allow|allows|allowed",
+   "uses_fingerprinting": "use|uses|used|employ|employs|employed|fingerprint|fingerprints|fingerprinted",
+   "consent_by_browsing": "consent|consents|agree|agrees|accept|accepts|mean|means"
   },
   "negated": "(?:\\bnot|\\bnever|n['\\u2019]t|\\bno longer)\\s+(?:[A-Za-z'\\u2019-]+,?\\s+){0,4}?",
   "parts": "[.;:!?]|\\b(?:but|however|except|although|whereas|while)\\b"

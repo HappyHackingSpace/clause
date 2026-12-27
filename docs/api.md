@@ -11,6 +11,7 @@ Both analyze a site's **privacy policy**, its **terms of service**, or both, and
 - [Output Schemas](#output-schemas)
 - [Privacy Categories & Weights](#privacy-categories-weights)
 - [Terms of Service Categories & Weights](#terms-of-service-categories-weights)
+- [Cookie Policy Categories & Weights](#cookie-policy-categories-weights)
 - [Letter Grade](#letter-grade)
 - [Evidence Verification](#evidence-verification)
 - [Caching](#caching)
@@ -85,7 +86,8 @@ Building blocks: `resolve_document_url(url, doc_type)`, `resolve_privacy_url(url
 `fetch_policy_text(url, prefer="auto")`, `split_text_into_chunks(text)`,
 `analyze_chunk_json(chunk, model, doc_type)` (returns `None` for an unusable reply and raises
 `ReplyTruncatedError` when the reply hit `CLAUSE_MAX_REPLY_TOKENS`), `aggregate_chunk_results(results, weights)`,
-`content_hash(text)`, `SCORING_WEIGHTS`, `TERMS_SCORING_WEIGHTS`, `DOC_TYPES`.
+`content_hash(text)`, `SCORING_WEIGHTS`, `TERMS_SCORING_WEIGHTS`, `COOKIE_SCORING_WEIGHTS`, `DOC_TYPES`,
+`BOTH_TYPES`.
 
 ## Command
 
@@ -99,8 +101,9 @@ python -m clause [OPTIONS] [URL]
 
 ## Options
 
-- `--doc-type {privacy|terms|both}` (default: `privacy`)
-  Which document to analyze. `both` analyzes each and prints a combined report.
+- `--doc-type {privacy|terms|cookies|both}` (default: `privacy`)
+  Which document to analyze. `both` analyzes the privacy policy and terms and prints a combined report;
+  `cookies` grades the cookie policy (see [Cookie Policy Categories](#cookie-policy-categories-weights)).
 - `--model TEXT`
   LLM model (defaults to `OPENAI_MODEL` or `gpt-4o`). Names starting with `gemini` use Google Gemini.
 - `--chunk-size INT` (default: `10000`), `--chunk-overlap INT` (default: `350`)
@@ -253,6 +256,24 @@ returned as `null` and excluded from averages.
 | `consent_and_contract_formation` | 6 | Consent by mere use; terms incorporated by reference |
 | `clarity_and_readability` | 10 | Plain language, structure, summaries |
 
+## Cookie Policy Categories & Weights
+
+`--doc-type cookies` grades a site's cookie policy, built on consent before non-essential storage on the
+device (EU ePrivacy Directive Art. 5(3)) and consent as easy to withdraw as to give (GDPR Art. 7(3)).
+"Cookies" includes pixels, local storage, SDKs and fingerprinting. As for terms, categories the excerpt
+does not address are `null` and excluded from averages. Disclosure checklists and `--flows` are for
+privacy policies only.
+
+| Category | Weight | What is assessed |
+|---|---|---|
+| `technologies_listed` | 14 | Cookies and similar technologies, by name or category, and who sets them |
+| `purposes` | 14 | A specific purpose per cookie or category |
+| `lifetimes` | 12 | Session or a stated period; proportionate to the purpose |
+| `third_parties_and_tracking` | 16 | Third parties named; cross-site tracking, profiling, ads |
+| `consent_before_tracking` | 18 | Opt-in before non-essential cookies; no consent from browsing; reject as easy as accept |
+| `withdrawal_and_controls` | 16 | Changing or withdrawing consent any time; not only browser settings; GPC |
+| `clarity_and_updates` | 10 | Plain language, structure, last-updated date, contact |
+
 ## Letter Grade
 
 Each addressed category becomes one point: **good** (score ≥ 7), **neutral** (≥ 4), **bad** (≥ 2), or
@@ -343,7 +364,8 @@ or grade.
 
 A verified quote that denies the practice it is offered for ("We do not sell your personal information" as
 evidence for `sells_personal_data`) is dropped: for the clauses that assert a practice (selling, ad sharing,
-AI training, buying data, biometrics, precise location, ID checks), a quote whose verbs for that practice are
+AI training, buying data, biometrics, precise location, ID checks, ad cookies, fingerprinting, consent by
+browsing), a quote whose verbs for that practice are
 all negated within their part of the sentence is not evidence. Clauses worded as negations (`no_refunds`,
 `changes_without_notice`, `bans_ad_blockers`) are not filtered. `clause.clauses.denies(key, quote)` gives
 the decision.
@@ -366,6 +388,18 @@ the decision.
 | | | `foreign_governing_law` | neutral |
 | | | `agreement_by_use` | neutral |
 | | | `bans_ad_blockers` | bad |
+
+| Cookie policy | Polarity | Law |
+|---|---|---|
+| `consent_by_browsing` | bad | GDPR Art. 4(11), recital 32 |
+| `advertising_cookies` | bad | ePrivacy Directive Art. 5(3) |
+| `uses_fingerprinting` | bad | ePrivacy Directive Art. 5(3) |
+| `browser_settings_only` | bad | GDPR Art. 7(3) |
+| `long_lived_cookies` | neutral | |
+| `rejects_all` | good | |
+| `change_choices_anytime` | good | GDPR Art. 7(3) |
+| `honors_gpc` | good | CCPA regulations, 11 CCR § 7025 |
+| `lists_each_cookie` | good | |
 
 The terms clauses cover all eight unfair-clause categories of CLAUDETTE (the LexGLUE UNFAIR-ToS labels):
 arbitration, unilateral change, content removal, jurisdiction, choice of law, limitation of liability,
@@ -789,12 +823,12 @@ uv run clause find bbc.co.uk --type all
 `--type cookies` looks for the cookie policy instead, and `all` for all three. Many sites cover cookies
 inside the privacy policy, so `not_found` is a common answer. A cookie link counts only when it names
 the policy ("Cookie Policy", "Çerez Politikası") or its path is the word ("/cookies"): a consent
-dialog's "Cookie settings" link is not one. Clause finds cookie policies but does not grade them yet.
+dialog's "Cookie settings" link is not one.
 
 Each document has a `status`: `found` (discovered from the site), `given` (the URL already is that
 document) or `not_found` (`url` is then `null`). Several sites give a JSON list. Library:
-`clause.find.find_documents(url, doc_types=("privacy", "terms"))`; `clause.FINDABLE_TYPES` lists the types it
-accepts, `clause.DOC_TYPES` the ones `analyze` grades.
+`clause.find.find_documents(url, doc_types=("privacy", "terms"))`; `clause.DOC_TYPES` lists every type,
+`clause.BOTH_TYPES` the two that `both` means.
 
 ## Asking a question
 
@@ -894,23 +928,23 @@ uv run clause serve            # http://127.0.0.1:8000, interactive docs at /doc
 ```
 
 - `GET /healthz`: liveness check.
-- `GET /v1/badge.svg?url=…&doc_type=privacy|terms`: an SVG badge with the grade from the site's last
+- `GET /v1/badge.svg?url=…&doc_type=privacy|terms|cookies`: an SVG badge with the grade from the site's last
   analysis in the cache (by the API, `clause`, or `clause watch`), or "not graded". Only analyses started from
   the site's homepage count, so analyzing a page on a shared host (a repository file, a user page) never
   changes the host's badge. It never starts an
   analysis, so it needs no `X-Clause-Client` header and an `<img>` tag cannot spend model tokens. Cached
   by clients for an hour.
-- `GET /v1/analyze?url=…&doc_type=privacy|terms&report=summary|detailed|full&tosdr=false&law=…&lang=…&flows=false`:
+- `GET /v1/analyze?url=…&doc_type=privacy|terms|cookies&report=summary|detailed|full&tosdr=false&law=…&lang=…&flows=false`:
   returns the same JSON as the CLI. `law` is `gdpr`, `ccpa`, `lgpd`, `dpdp` or `none`, repeatable, default `gdpr`
   and `ccpa`. `lang` works like `--lang` and needs `report=detailed` or `full`; anything but a known
   language is refused with 422. `flows=true` works like `--flows`, with the same report requirement. A request
   spends at most one analysis from the hourly budget, whatever it asks for. Send an `X-Clause-Client` header with any value.
-- `POST /v1/ask` with a JSON body `{"url": …, "q": …, "doc_type": "privacy" | "terms"}`: the
+- `POST /v1/ask` with a JSON body `{"url": …, "q": …, "doc_type": "privacy" | "terms" | "cookies"}`: the
   [`clause ask`](#asking-a-question) answer, with the same header, guards, and errors. The question goes in
   the body rather than the URL because access logs record URLs. It is at most 500 characters, and every
   question counts toward the rate limit for uncached analyses, since each one is a model call. A server
   with no model API key configured answers 502 with `{"reason": "model_not_configured"}`.
-- `GET /v1/history?url=…&doc_type=privacy|terms&since=YYYY[-MM[-DD]]&limit=12`: the
+- `GET /v1/history?url=…&doc_type=privacy|terms|cookies&since=YYYY[-MM[-DD]]&limit=12`: the
   [`clause history`](#document-history) report, with the same header and guards. `limit` is 2 to 50. No
   model runs, but each request counts toward the rate limit for analyses, because it downloads up to `limit`
   archive captures. The archive's own limit is per address, so concurrent requests share one spacing. 503
