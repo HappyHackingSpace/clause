@@ -2417,10 +2417,16 @@ HTML page shows which, under a "Who gets your data" table.</p>
 a site points to. It uses no model, so it needs no API key:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>uv<span class="w"> </span>run<span class="w"> </span>clause<span class="w"> </span>find<span class="w"> </span>github.com<span class="w"> </span>linkedin.com
 <a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>uv<span class="w"> </span>run<span class="w"> </span>clause<span class="w"> </span>find<span class="w"> </span>duckduckgo.com<span class="w"> </span>--type<span class="w"> </span>terms<span class="w"> </span>--json
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>uv<span class="w"> </span>run<span class="w"> </span>clause<span class="w"> </span>find<span class="w"> </span>bbc.co.uk<span class="w"> </span>--type<span class="w"> </span>all
 </code></pre></div>
+<p><code>--type cookies</code> looks for the cookie policy instead, and <code>all</code> for all three. Many sites cover cookies
+inside the privacy policy, so <code>not_found</code> is a common answer. A cookie link counts only when it names
+the policy ("Cookie Policy", "Çerez Politikası") or its path is the word ("/cookies"): a consent
+dialog's "Cookie settings" link is not one. Clause finds cookie policies but does not grade them yet.</p>
 <p>Each document has a <code>status</code>: <code>found</code> (discovered from the site), <code>given</code> (the URL already is that
 document) or <code>not_found</code> (<code>url</code> is then <code>null</code>). Several sites give a JSON list. Library:
-<code>clause.find.find_documents(url, doc_types=("privacy", "terms"))</code>.</p>
+<code>clause.find.find_documents(url, doc_types=("privacy", "terms"))</code>; <code>clause.FINDABLE_TYPES</code> lists the types it
+accepts, <code>clause.DOC_TYPES</code> the ones <code>analyze</code> grades.</p>
 <h2 id="asking-a-question">Asking a question<a class="headerlink" href="#asking-a-question" title="Permanent link">&para;</a></h2>
 <p><code>clause ask</code> answers one question from a site's privacy policy or terms:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>uv<span class="w"> </span>run<span class="w"> </span>clause<span class="w"> </span>ask<span class="w"> </span>signal.org<span class="w"> </span><span class="s2">"Do they sell my data?"</span>
@@ -2529,7 +2535,7 @@ and cache follow the usual <a href="#environment-variables">environment variable
   <code>check=true</code> adds <code>policy</code> and <code>mismatches</code> as <code>--check</code> does and counts toward the rate limit for
   analyses; the developer chooses the policy link, so a non-public one is not fetched and comes back as
   <code>policy: {"status": "error", "reason": "url_not_allowed"}</code>.</li>
-<li><code>GET /v1/find?url=…&amp;doc_type=both|privacy|terms</code>: the <a href="#finding-a-sites-documents"><code>clause find</code></a>
+<li><code>GET /v1/find?url=…&amp;doc_type=both|all|privacy|terms|cookies</code>: the <a href="#finding-a-sites-documents"><code>clause find</code></a>
   report, with the same header and address guard. No model runs, so it counts only toward the general
   request limit.</li>
 </ul>
@@ -2618,7 +2624,7 @@ Python's outputs. It never reads the page you are on and analyzes only on click.
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 25, 2026 12:28:13 UTC">December 25, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 08:39:33 UTC">December 27, 2026</span>
   </span>
 
     
