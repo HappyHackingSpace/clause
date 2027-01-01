@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11.5"
 dependencies = [
     "openai>=1.106.1,<4.0.0",
-    "python-dotenv (>=1.1.1,<2.0.0)",
+    "python-dotenv>=1.2.5,<2.0.0",
     "httpx>=0.29.0,<0.30.0",
     "trafilatura (>=2.0.0,<3.0.0)",
     "beautifulsoup4 (>=4.13.5,<5.0.0)",
@@ -27,7 +27,7 @@ clause = "clause.cli:run"
 
 [project.optional-dependencies]
 server = [
-    "fastapi>=0.162.5",
+    "fastapi>=0.170.3",
     "uvicorn[standard]>=0.58.0",
 ]
 mcp = [
@@ -44,7 +44,7 @@ packages = ["src/clause"]
 [dependency-groups]
 dev = [
     "mkdocs>=1.6.1",
-    "mkdocs-git-revision-date-localized-plugin>=1.4.7",
+    "mkdocs-git-revision-date-localized-plugin>=1.8.1",
     "mkdocs-material>=9.6.18",
     "mypy>=1.17.1",
     "pre-commit>=4.3.0",
